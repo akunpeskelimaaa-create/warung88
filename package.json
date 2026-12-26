@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:db": "node --env-file=.env.local scripts/verify-fase1.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

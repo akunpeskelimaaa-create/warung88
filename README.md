@@ -31,6 +31,7 @@ Buka http://localhost:3000.
 | `npm run lint`         | ESLint                                  |
 | `npm run typecheck`    | Generate tipe route lalu `tsc --noEmit` |
 | `npm run test`         | Vitest                                  |
+| `npm run test:db`      | Uji database dev dengan `.env.local`    |
 | `npm run format`       | Rapikan format dengan Prettier          |
 | `npm run format:check` | Cek format tanpa mengubah file          |
 
@@ -45,11 +46,21 @@ Variabel di `.env.example`:
 
 `.env.local` tidak masuk git. Jangan menulis secret ke kode, seed, atau commit.
 
+## Database
+
+Migrasi ada di `supabase/migrations/` dan diterapkan ke proyek dev lewat MCP Supabase. Isinya: 11 tabel, fungsi reservasi `security definer`, RLS, bucket Storage `gambar`, dan seed 136 menu.
+
+- `npm run test:db` menjalankan `scripts/verify-fase1.mjs`: cek katalog publik, buat reservasi uji, pastikan publishable key ditolak membaca reservasi dan memanggil RPC, uji `tandai_sudah_bayar`, lalu hapus fixture. Hanya untuk dev.
+- Setelah akun admin dibuat di Supabase Auth, ganti email placeholder di `supabase/peran_admin.sql` lalu jalankan di SQL Editor untuk memberi peran `pemilik`.
+- Jangan menjalankan `test:db` di produksi.
+
 ## Struktur
 
 ```
 src/app/        halaman dan route handler (App Router)
 src/lib/        logika bisnis dan akses data (fase berikutnya)
+supabase/       migrasi database dan SQL peran admin
+scripts/        skrip uji database dev
 docs/           SPEK.md, menu.csv, PROGRES.md
 legacy/         salinan proyek lama, referensi lokal saja (di-.gitignore, jangan di-import)
 .github/        workflow CI: lint, typecheck, test, build

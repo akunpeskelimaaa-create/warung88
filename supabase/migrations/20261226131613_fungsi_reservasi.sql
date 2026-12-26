@@ -1,0 +1,270 @@
+create or replace function public.buat_reservasi(
+  p_meja_id bigint,
+  p_nama text,
+  p_no_wa text,
+  p_jumlah_tamu integer,
+  p_tanggal date,
+  p_jam time without time zone,
+  p_catatan text default null,
+  p_ip_hash text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pengaturan public.pengaturan%rowtype;
+  v_meja public.meja%rowtype;
+  v_area public.area%rowtype;
+  v_nama text := btrim(coalesce(p_nama, ''));
+  v_no_wa text;
+  v_mulai timestamptz;
+  v_selesai timestamptz;
+  v_terkunci_sampai timestamptz;
+  v_kedaluwarsa_pada timestamptz;
+  v_dibuat_pada timestamptz := now();
+  v_hari_ini date;
+  v_selisih_detik numeric;
+  v_total_detik numeric;
+  v_jumlah_hold integer;
+  v_jumlah_ip integer;
+  v_nominal_dp integer;
+  v_token text;
+  v_kode text;
+  v_id bigint;
+begin
+  if v_nama = '' then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'nama wajib diisi';
+  end if;
+
+  if p_jumlah_tamu is null or p_jumlah_tamu < 1 then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'jumlah tamu tidak valid';
+  end if;
+
+  if p_tanggal is null or p_jam is null then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'tanggal dan jam wajib diisi';
+  end if;
+
+  v_no_wa := regexp_replace(coalesce(p_no_wa, ''), '[^0-9]', '', 'g');
+  if left(v_no_wa, 1) = '0' then
+    v_no_wa := '62' || substr(v_no_wa, 2);
+  elsif left(v_no_wa, 2) = '8' then
+    v_no_wa := '62' || v_no_wa;
+  end if;
+  if v_no_wa !~ '^628[0-9]{7,12}$' then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'nomor WA tidak valid';
+  end if;
+
+  select * into v_pengaturan from public.pengaturan where id = 1;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'pengaturan belum diisi';
+  end if;
+
+  select * into v_meja from public.meja where id = p_meja_id for update;
+  if not found then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'meja tidak ditemukan';
+  end if;
+
+  update public.reservasi
+     set status = 'EXPIRED'
+   where meja_id = p_meja_id
+     and status = 'PENDING_PAYMENT'
+     and kedaluwarsa_pada <= v_dibuat_pada;
+
+  if not v_meja.aktif then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'meja tidak aktif';
+  end if;
+
+  select * into v_area from public.area where id = v_meja.area_id;
+  if not found or not v_area.aktif then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'area tidak aktif';
+  end if;
+
+  if p_jumlah_tamu > v_meja.kapasitas then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'jumlah tamu melebihi kapasitas meja';
+  end if;
+
+  v_mulai := (p_tanggal + p_jam) at time zone 'Asia/Jakarta';
+  v_hari_ini := (v_dibuat_pada at time zone 'Asia/Jakarta')::date;
+
+  if v_mulai < v_dibuat_pada + make_interval(mins => v_pengaturan.min_jam_sebelum) then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'waktu mulai terlalu dekat';
+  end if;
+
+  if p_tanggal > v_hari_ini + v_pengaturan.maks_hari then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'tanggal terlalu jauh';
+  end if;
+
+  if exists (select 1 from public.tanggal_tutup where tanggal = p_tanggal) then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'tanggal tutup';
+  end if;
+
+  v_selisih_detik := extract(epoch from (p_jam - v_pengaturan.jam_buka));
+  v_total_detik := extract(epoch from (v_pengaturan.jam_tutup - v_pengaturan.jam_buka));
+
+  if v_selisih_detik < 0 or mod(v_selisih_detik, 1800) <> 0 then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'jam tidak sesuai slot';
+  end if;
+
+  if v_selisih_detik + (v_pengaturan.durasi_menit * 60) > v_total_detik then
+    raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'melewati jam tutup';
+  end if;
+
+  v_selesai := v_mulai + make_interval(mins => v_pengaturan.durasi_menit);
+  v_terkunci_sampai := v_selesai + make_interval(mins => v_pengaturan.jeda_menit);
+  v_kedaluwarsa_pada := v_dibuat_pada + make_interval(mins => v_pengaturan.hold_menit);
+  v_nominal_dp := v_area.nominal_dp;
+
+  perform pg_advisory_xact_lock(hashtextextended('wa:' || v_no_wa, 0));
+  if p_ip_hash is not null and btrim(p_ip_hash) <> '' then
+    perform pg_advisory_xact_lock(hashtextextended('ip:' || btrim(p_ip_hash), 0));
+  end if;
+
+  select count(*) into v_jumlah_hold
+    from public.reservasi
+   where no_wa = v_no_wa
+     and (
+       status = 'WAITING_CONFIRMATION'
+       or (status = 'PENDING_PAYMENT' and kedaluwarsa_pada > v_dibuat_pada)
+     );
+  if v_jumlah_hold >= 2 then
+    raise exception using errcode = 'P0001', message = 'TERLALU_BANYAK', detail = 'batas hold nomor WA';
+  end if;
+
+  if p_ip_hash is not null and btrim(p_ip_hash) <> '' then
+    select count(*) into v_jumlah_ip
+      from public.reservasi
+     where ip_hash = btrim(p_ip_hash)
+       and dibuat_pada > v_dibuat_pada - interval '1 hour';
+    if v_jumlah_ip >= 5 then
+      raise exception using errcode = 'P0001', message = 'TERLALU_BANYAK', detail = 'batas reservasi per IP';
+    end if;
+  end if;
+
+  for v_percobaan in 1..5 loop
+    v_token := encode(extensions.gen_random_bytes(32), 'hex');
+    v_kode := 'W88-' || to_char(p_tanggal, 'YYYYMMDD') || '-' ||
+      upper(substr(encode(extensions.gen_random_bytes(2), 'hex'), 1, 4));
+
+    begin
+      insert into public.reservasi (
+        kode,
+        token,
+        nama,
+        no_wa,
+        meja_id,
+        jumlah_tamu,
+        catatan,
+        mulai,
+        selesai,
+        terkunci_sampai,
+        nominal_dp,
+        status,
+        kedaluwarsa_pada,
+        ip_hash,
+        dibuat_pada
+      )
+      values (
+        v_kode,
+        v_token,
+        v_nama,
+        v_no_wa,
+        p_meja_id,
+        p_jumlah_tamu,
+        nullif(btrim(coalesce(p_catatan, '')), ''),
+        v_mulai,
+        v_selesai,
+        v_terkunci_sampai,
+        v_nominal_dp,
+        'PENDING_PAYMENT',
+        v_kedaluwarsa_pada,
+        nullif(btrim(coalesce(p_ip_hash, '')), ''),
+        v_dibuat_pada
+      )
+      returning id into v_id;
+      exit;
+    exception
+      when exclusion_violation then
+        raise exception using errcode = 'P0001', message = 'MEJA_TERISI';
+      when unique_violation then
+        if v_percobaan = 5 then
+          raise exception using errcode = 'P0001', message = 'VALIDASI', detail = 'gagal membuat kode reservasi unik';
+        end if;
+    end;
+  end loop;
+
+  return jsonb_build_object(
+    'token', v_token,
+    'kode', v_kode,
+    'nominal_dp', v_nominal_dp,
+    'kedaluwarsa_pada', v_kedaluwarsa_pada
+  );
+end;
+$$;
+
+create or replace function public.tandai_sudah_bayar(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_reservasi public.reservasi%rowtype;
+  v_sekarang timestamptz := now();
+begin
+  if p_token is null or char_length(p_token) < 32 then
+    raise exception using errcode = 'P0001', message = 'TIDAK_DITEMUKAN';
+  end if;
+
+  select * into v_reservasi
+    from public.reservasi
+   where token = p_token
+   for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'TIDAK_DITEMUKAN';
+  end if;
+
+  if v_reservasi.status = 'PENDING_PAYMENT' then
+    if v_reservasi.kedaluwarsa_pada <= v_sekarang then
+      raise exception using errcode = 'P0001', message = 'KEDALUWARSA';
+    end if;
+
+    update public.reservasi
+       set status = 'WAITING_CONFIRMATION'
+     where id = v_reservasi.id;
+
+    return jsonb_build_object('status', 'WAITING_CONFIRMATION');
+  end if;
+
+  raise exception using errcode = 'P0001', message = 'STATUS_TIDAK_VALID';
+end;
+$$;
+
+revoke all on function public.buat_reservasi(
+  bigint,
+  text,
+  text,
+  integer,
+  date,
+  time without time zone,
+  text,
+  text
+) from public, anon, authenticated;
+
+grant execute on function public.buat_reservasi(
+  bigint,
+  text,
+  text,
+  integer,
+  date,
+  time without time zone,
+  text,
+  text
+) to service_role;
+
+revoke all on function public.tandai_sudah_bayar(text) from public, anon, authenticated;
+grant execute on function public.tandai_sudah_bayar(text) to service_role;
+
+notify pgrst, 'reload schema';
