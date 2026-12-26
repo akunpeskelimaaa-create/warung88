@@ -25,7 +25,7 @@ Diperbarui: 2026-12-26
   - Seed: 1 pengaturan, 4 area, 24 meja (`A-08` nonaktif), 21 kategori, 136 menu; menu sudah dicocokkan dengan `docs/menu.csv`; `mode_demo=true`; QRIS/nama penerima/maps/hero masih null.
   - `supabase/peran_admin.sql` berisi template insert/update `profil` pemilik; `scripts/verify-fase1.mjs` dan script `npm run test:db`.
   - Verifikasi: `npm run test:db` lulus (katalog publik, `buat_reservasi`, publishable key ditolak baca reservasi dan RPC, `tandai_sudah_bayar`, cleanup); security advisor bersih; performance advisor hanya INFO unused index (wajar database baru); `lint`, `typecheck`, `test` (0 test), `build`, `format:check` lulus.
-- Fase 2: logika dan API reservasi (branch `feat/api-reservasi`, dari `feat/database`; commit lokal, belum di-push)
+- Fase 2: logika dan API reservasi (branch `feat/api-reservasi`, dari `feat/database`)
   - Dependency `server-only` ditambahkan; `src/lib/supabase/admin.ts` membuat admin client secara lazy dan hanya untuk server.
   - Endpoint: `GET /api/health`, `GET /api/ketersediaan`, `POST /api/reservasi`, `GET /api/reservasi/[token]`, `POST /api/reservasi/[token]/sudah-bayar`; semua respons memakai `Cache-Control: no-store` dan error `{error:{kode,pesan}}`.
   - Logika murni di `src/lib/reservasi/aturan.ts`: overlap `[mulai, terkunci_sampai)`, waktu `Asia/Jakarta`, validasi slot/tanggal tutup/batas hari, normalisasi WA, status meja (`terlalu_kecil` menang atas `terisi`).
@@ -37,7 +37,7 @@ Diperbarui: 2026-12-26
   - Test: 23 lulus (11 unit, 12 integration terhadap database dev nyata), termasuk dua POST serentak -> satu 201 dan satu 409 `MEJA_TERISI`, hold kedaluwarsa, limit 2 hold per WA, limit 5 reservasi per IP per jam, batas 18.00/20.00/20.15, tanggal tutup, waktu lampau, dan validasi input. Integration test otomatis skip jika env tidak lengkap.
   - `passWithNoTests` dicabut; `vitest.setup.ts` memuat `.env.local` bila ada; timeout test 30 detik; alias `server-only` untuk Vitest.
   - Verifikasi: `lint`, `typecheck`, `test` (23 lulus), `build`, `format:check`, dan `test:db` lulus. Build menghasilkan 5 route API dinamis.
-- Fase 3: beranda dan menu (branch `feat/api-reservasi`; commit lokal, belum di-push)
+- Fase 3: beranda dan menu (branch `feat/api-reservasi`)
   - Design token di `src/app/globals.css`: 5 warna inti (putih, kertas, tinta, rumput, kayu) + turunan `color-mix`; Bitter/Karla via `next/font/google`; skala tipografi 1,25; grid 8-point; radius 2px hanya kontrol; satu tema terang; fokus keyboard, `prefers-reduced-motion`, tanpa dark mode.
   - Struktur `(publik)`: layout dengan skip link, header sticky 64px/80px, footer, `force-dynamic`. Header desktop `Beranda`, `Menu`, `Reservasi meja`; mobile `Menu`, `Reservasi meja` (wordmark menuju beranda). Footer dua kolom tautan di HP, berisi WhatsApp, Instagram, GoFood, Peta lokasi bila `maps_url` terisi, dan peringatan mode demo.
   - `/`: hero foto `hero_path` atau fallback `/images/area-outdoor.jpeg` (rasio 4:5, `preload`), tagline, jam buka, CTA; 4 menu pilihan dari database (`Ayam Pop`, `Ayam Ras` kategori `Ketumbar`, `Nila`, `Pecal`) dengan fallback foto lokal; section `Datang ke Warung 88` berisi `area-aula.jpeg`, alamat, jam, CTA, WhatsApp.
@@ -55,7 +55,7 @@ Diperbarui: 2026-12-26
   - Buat satu akun admin dengan peran `pemilik` (merangkap kasir; Auto Confirm, password kuat dan baru, bukan password proyek lama), lalu jalankan `supabase/peran_admin.sql` dengan email akun tersebut.
   - Isi 5 environment variables Vercel (nilai sama dengan `.env.example`; `NEXT_PUBLIC_SITE_URL=https://warung88-rouge.vercel.app`), lalu redeploy.
 - Fase 4-8 sesuai `PROMPT_OPENCODE.md` (route `/reservasi` belum ada).
-- Branch `feat/api-reservasi` berisi Fase 2 dan Fase 3 (commit lokal), belum di-push dan belum di-merge ke branch produksi.
+- Branch `feat/api-reservasi` berisi Fase 2 dan Fase 3, sudah di-push ke `origin`, belum di-merge ke branch produksi.
 - Proyek Supabase `prod` belum dibuat.
 - Akun admin (pemilik merangkap kasir) belum ada (cek 2026-12-26: signup publik aktif, 0 user); peran `pemilik` di tabel `profil` diisi setelah akun dibuat.
 - Branch `main` belum ada; Production Branch Vercel masih `feat/setup`.
