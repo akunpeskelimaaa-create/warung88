@@ -37,6 +37,15 @@ Diperbarui: 2026-12-26
   - Test: 23 lulus (11 unit, 12 integration terhadap database dev nyata), termasuk dua POST serentak -> satu 201 dan satu 409 `MEJA_TERISI`, hold kedaluwarsa, limit 2 hold per WA, limit 5 reservasi per IP per jam, batas 18.00/20.00/20.15, tanggal tutup, waktu lampau, dan validasi input. Integration test otomatis skip jika env tidak lengkap.
   - `passWithNoTests` dicabut; `vitest.setup.ts` memuat `.env.local` bila ada; timeout test 30 detik; alias `server-only` untuk Vitest.
   - Verifikasi: `lint`, `typecheck`, `test` (23 lulus), `build`, `format:check`, dan `test:db` lulus. Build menghasilkan 5 route API dinamis.
+- Fase 3: beranda dan menu (branch `feat/api-reservasi`; commit lokal, belum di-push)
+  - Design token di `src/app/globals.css`: 5 warna inti (putih, kertas, tinta, rumput, kayu) + turunan `color-mix`; Bitter/Karla via `next/font/google`; skala tipografi 1,25; grid 8-point; radius 2px hanya kontrol; satu tema terang; fokus keyboard, `prefers-reduced-motion`, tanpa dark mode.
+  - Struktur `(publik)`: layout dengan skip link, header sticky 64px/80px, footer, `force-dynamic`. Header desktop `Beranda`, `Menu`, `Reservasi meja`; mobile `Menu`, `Reservasi meja` (wordmark menuju beranda). Footer dua kolom tautan di HP, berisi WhatsApp, Instagram, GoFood, Peta lokasi bila `maps_url` terisi, dan peringatan mode demo.
+  - `/`: hero foto `hero_path` atau fallback `/images/area-outdoor.jpeg` (rasio 4:5, `preload`), tagline, jam buka, CTA; 4 menu pilihan dari database (`Ayam Pop`, `Ayam Ras` kategori `Ketumbar`, `Nila`, `Pecal`) dengan fallback foto lokal; section `Datang ke Warung 88` berisi `area-aula.jpeg`, alamat, jam, CTA, WhatsApp.
+  - `/menu`: 136 menu / 21 kategori dirender di server; `KatalogMenu` client untuk pencarian nama menu dan kategori, filter kategori (chip sticky mobile, rail sticky desktop), hitungan hasil, tombol clear, empty state `Hapus pencarian`, badge `Habis`, `aria-pressed`, `role="status"`.
+  - Data: `src/lib/supabase/publik.ts` untuk katalog dengan publishable key; `src/lib/katalog/layanan.ts` membaca `pengaturan` via `getSupabaseAdmin()` dan di-cache per request dengan `cache()`; fungsi murni di `src/lib/katalog/format.ts`.
+  - Aset: 9 JPEG dari legacy disalin dan dikompres (`sharp`, kualitas 78, mozjpeg, progressive) ke `public/images`; watermark dipertahankan; SVG bawaan Next dihapus; `src/app/page.tsx` lama dihapus.
+  - Test: 14 test baru di `src/lib/katalog/format.test.ts`; total 37 test lulus (4 file).
+  - Verifikasi: `lint`, `typecheck`, `test`, `build`, `format:check` lulus. Detector Impeccable (`detect.mjs --json src`) tanpa temuan. Browser CDP 360px, 768px, 1024px, 1440px: tidak ada scroll horizontal; header muat; gambar termuat; sticky nav mobile di top 64px dan rail desktop di top 96px; pencarian `ayam` 30 menu, `nila` 2 menu, kategori `Sayur` 12 menu, empty state dan reset mengembalikan fokus ke input; skip link menerima Tab pertama dengan area 44px; footer mobile setinggi 565px.
 
 ## Belum
 
@@ -45,8 +54,8 @@ Diperbarui: 2026-12-26
   - Matikan pendaftaran publik di Supabase Auth.
   - Buat satu akun admin dengan peran `pemilik` (merangkap kasir; Auto Confirm, password kuat dan baru, bukan password proyek lama), lalu jalankan `supabase/peran_admin.sql` dengan email akun tersebut.
   - Isi 5 environment variables Vercel (nilai sama dengan `.env.example`; `NEXT_PUBLIC_SITE_URL=https://warung88-rouge.vercel.app`), lalu redeploy.
-- Fase 3-8 sesuai `PROMPT_OPENCODE.md`.
-- Branch `feat/api-reservasi` belum di-push dan belum di-merge ke branch produksi.
+- Fase 4-8 sesuai `PROMPT_OPENCODE.md` (route `/reservasi` belum ada).
+- Branch `feat/api-reservasi` berisi Fase 2 dan Fase 3 (commit lokal), belum di-push dan belum di-merge ke branch produksi.
 - Proyek Supabase `prod` belum dibuat.
 - Akun admin (pemilik merangkap kasir) belum ada (cek 2026-12-26: signup publik aktif, 0 user); peran `pemilik` di tabel `profil` diisi setelah akun dibuat.
 - Branch `main` belum ada; Production Branch Vercel masih `feat/setup`.
@@ -82,6 +91,11 @@ Diperbarui: 2026-12-26
 - Fase 2: IP diambil dari `x-forwarded-for` pertama lalu `x-real-ip`; di Vercel header ini diisi platform. Tanpa header IP, limit IP dilewati. Kalau ada proxy/CDN di depan Vercel, perilaku header perlu ditinjau ulang.
 - Fase 2: `GET /api/ketersediaan` memvalidasi format tanggal/jam sebelum query `tanggal_tutup` agar tanggal kalender invalid tidak menjadi error 500; validasi kalender penuh ada di `validasiWaktu`.
 - Fase 2: `GET /api/health` mengecek tabel `pengaturan`; `passWithNoTests` dicabut; integration test memakai tanggal offset +19..+29 dan membersihkan fixture di `afterEach`.
+- Fase 3: data menu tidak di-hardcode; menu pilihan dicari berdasarkan nama (dan kategori untuk `Ayam Ras`), foto database dipakai lebih dulu, fallback foto lokal hanya karena seluruh `foto_path` masih null. `hero_path` fallback ke `area-outdoor.jpeg`.
+- Fase 3: `pengaturan` dibaca dengan admin client di server dan di-cache per request; katalog memakai publishable key; kedua halaman `force-dynamic` agar build tidak memanggil database.
+- Fase 3: pencarian mencocokkan nama menu dan nama kategori; mengetik pencarian mereset kategori ke `Semua`, memilih kategori mengosongkan pencarian; semua angka dihitung dari data.
+- Fase 3: header desktop menambah `Beranda` sesuai sketsa, mobile tetap `Menu` dan CTA agar muat di 360px; `next/image` memakai `preload` karena `priority` sudah deprecated di Next 16.5.3.
+- Fase 3: pengujian 360px memakai CDP `Emulation.setDeviceMetricsOverride`; `--window-size=360` di Chrome headless memberi viewport minimum 512px sehingga screenshot ter-crop dan tidak valid untuk menguji breakpoint.
 
 ## Masalah terbuka
 
@@ -93,3 +107,7 @@ Diperbarui: 2026-12-26
 - Uji balapan dua reservasi serentak sudah lulus di dev (satu 201, satu 409); belum ada uji beban atau uji di deployment Vercel.
 - Integration test Fase 2 butuh `.env.local`; CI hanya menjalankan unit test (integration skip). Endpoint API belum diuji di Vercel karena environment variables Vercel belum diisi.
 - Advisor performance masih menampilkan INFO unused index; index dipertahankan untuk query Fase 2-6.
+- Fase 3: semua CTA `Reservasi meja` menuju `/reservasi` yang baru dibuat Fase 4; sampai saat itu tautan masih 404.
+- Fase 3: `maps_url` masih null sehingga belum ada tautan peta; foto legacy masih memakai watermark TikTok dan kualitas sebagian rendah, perlu foto pengganti dari pemilik.
+- Fase 3: tidak ada menu live dengan `tersedia=false`, jadi tampilan `Habis` hanya diuji lewat fixture unit, bukan data live; tidak ada perubahan database.
+- Fase 3: error boundary belum diuji dengan mematikan database/env secara nyata; risiko tetap bila `pengaturan` gagal dibaca.

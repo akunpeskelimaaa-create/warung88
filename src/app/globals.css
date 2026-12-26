@@ -1,26 +1,135 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --putih: #ffffff;
+  --kertas: #f6f3eb;
+  --tinta: #1e241c;
+  --rumput: #33503a;
+  --kayu: #6b4226;
+  --rumput-gelap: color-mix(in srgb, var(--rumput) 86%, #000000);
+  --teks-redup: color-mix(in srgb, var(--tinta) 72%, #ffffff);
+  --garis: color-mix(in srgb, var(--tinta) 16%, #ffffff);
+  --garis-kontrol: color-mix(in srgb, var(--tinta) 55%, #ffffff);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-putih: var(--putih);
+  --color-kertas: var(--kertas);
+  --color-tinta: var(--tinta);
+  --color-rumput: var(--rumput);
+  --color-kayu: var(--kayu);
+  --color-rumput-gelap: var(--rumput-gelap);
+  --color-teks-redup: var(--teks-redup);
+  --color-garis: var(--garis);
+  --color-garis-kontrol: var(--garis-kontrol);
+  --font-judul: var(--font-bitter), Georgia, serif;
+  --font-isi: var(--font-karla), Arial, sans-serif;
+  --text-mikro: 0.8rem;
+  --text-mikro--line-height: 1.5;
+  --text-isi: 1rem;
+  --text-isi--line-height: 1.6;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.5;
+  --text-judul-kecil: 1.5625rem;
+  --text-judul-kecil--line-height: 1.25;
+  --text-judul: 1.953rem;
+  --text-judul--line-height: 1.2;
+  --text-judul-besar: 2.441rem;
+  --text-judul-besar--line-height: 1.12;
+  --text-hero: 3.815rem;
+  --text-hero--line-height: 1.05;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 4rem;
+  }
+
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: 5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  body {
+    background: var(--putih);
+    color: var(--tinta);
+    font-family: var(--font-karla), Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-bitter), Georgia, serif;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--rumput);
+    color: var(--putih);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--kayu);
+    outline-offset: 2px;
+  }
+
+  input::placeholder {
+    color: var(--teks-redup);
+    opacity: 1;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.scroll-kategori {
+  scrollbar-width: none;
+}
+
+.scroll-kategori::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--garis-kontrol) transparent;
 }
