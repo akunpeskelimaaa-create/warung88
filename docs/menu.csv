@@ -1,0 +1,137 @@
+kategori,urutan_kategori,nama,harga,satuan,urutan
+Nasi Goreng,1,Pattaya,17000,porsi,1
+Nasi Goreng,1,Nugget,22000,porsi,2
+Nasi Goreng,1,Sosis,22000,porsi,3
+Nasi Goreng,1,Biasa,15000,porsi,4
+Nasi Goreng,1,Kampung,17000,porsi,5
+Nasi Goreng,1,Seafood,22000,porsi,6
+Nasi Goreng,1,Spesial,31000,porsi,7
+Sayur,2,Pecal,18000,porsi,1
+Sayur,2,Sayur Tahu Goreng,18000,porsi,2
+Sayur,2,Jamur Tiram,15000,porsi,3
+Sayur,2,Kangkung,13000,porsi,4
+Sayur,2,Kangkung Seafood,20000,porsi,5
+Sayur,2,Capcai,15000,porsi,6
+Sayur,2,Capcai Seafood,22000,porsi,7
+Sayur,2,Tomyam Sayur,16000,porsi,8
+Sayur,2,Tomyam Seafood,25000,porsi,9
+Sayur,2,Genjer,15000,porsi,10
+Sayur,2,Tofu Toge,15000,porsi,11
+Sayur,2,Sayur Asem,15000,porsi,12
+Mie Goreng,3,Mie Goreng,15000,porsi,1
+Mie Goreng,3,Mie Goreng Seafood,22000,porsi,2
+Mie Goreng,3,Mie Goreng Spesial,31000,porsi,3
+Mie Goreng,3,Tofu Saus Pedas,22000,porsi,4
+Mie Goreng,3,Mie Kuah Kangkung Biasa,15000,porsi,5
+Mie Goreng,3,Mie Kuah Kangkung Seafood,22000,porsi,6
+Sambal,4,Sambal Teri,15000,porsi,1
+Sambal,4,Pete Goreng,10000,porsi,2
+Sambal,4,Sambel Terong + Teri,17000,porsi,3
+Cemilan,5,Tahu Balek,15000,porsi,1
+Cemilan,5,Sambal Ati Ampela,15000,porsi,2
+Cemilan,5,Ceker Mercon,15000,porsi,3
+Cemilan,5,Ceker Crispy,15000,porsi,4
+Cemilan,5,Ceker Sambal Ijo,15000,porsi,5
+Cemilan,5,Tempe Goreng,13000,porsi,6
+Cemilan,5,Tahu Goreng,13000,porsi,7
+Cemilan,5,Nugget,15000,porsi,8
+Cemilan,5,Sosis,15000,porsi,9
+Cemilan,5,Kentang Goreng,15000,porsi,10
+Cemilan,5,Jamur Crispy,15000,porsi,11
+Cemilan,5,Tahu Cocol,15000,porsi,12
+Cemilan,5,Bakso Goreng,15000,porsi,13
+Cemilan,5,Bakwan,15000,porsi,14
+Cemilan,5,Pisang Goreng,16000,porsi,15
+Kari / Tongseng,6,Ayam Ras,27000,porsi,1
+Kari / Tongseng,6,Ayam Kampung,35000,porsi,2
+Kari / Tongseng,6,Bebek,35000,porsi,3
+Kari / Tongseng,6,Daging Sapi,35000,porsi,4
+Kari / Tongseng,6,Daging Kambing,35000,porsi,5
+Sop,7,Ayam Ras,25000,porsi,1
+Sop,7,Ayam Kampung,35000,porsi,2
+Rica-Rica,8,Ayam Ras,25000,porsi,1
+Rica-Rica,8,Ayam Kampung,35000,porsi,2
+Rica-Rica,8,Daging Sapi,35000,porsi,3
+Ketumbar,9,Ayam Ras,26000,porsi,1
+Ketumbar,9,Ayam Kampung,35000,porsi,2
+Telur Asin,10,Ayam Ras,32000,porsi,1
+Telur Asin,10,Udang,40000,porsi,2
+Telur Asin,10,Cumi-cumi,40000,porsi,3
+Bakso Ayam,11,Mie Bakso Granat,18000,porsi,1
+Bakso Ayam,11,Mie Bakso Telur,16000,porsi,2
+Bakso Ayam,11,Mie Bakso Super,17000,porsi,3
+Bakso Ayam,11,Mie Bakso,13000,porsi,4
+Bakso Ayam,11,Mie Bakso Kampung,13000,porsi,5
+Bakso Sapi,12,Mie Bakso,19000,porsi,1
+Bakso Sapi,12,Mie Bakso Telur,22000,porsi,2
+Bakso Sapi,12,Mie Bakso Super,24000,porsi,3
+Bakso Sapi,12,Mie Bakso Granat,26000,porsi,4
+Mie Ayam,13,Mie Ayam,15000,porsi,1
+Mie Ayam,13,Mie Ayam Super,20000,porsi,2
+Mie Ayam,13,Mie Ayam Bakso,18000,porsi,3
+Mie Ayam,13,Mie Ayam Granat,23000,porsi,4
+Lainnya,14,Gado-Gado,22000,porsi,1
+Lainnya,14,Gembung Sayur Asam,26000,porsi,2
+Spesial Menu,15,Soto Ayam,30000,porsi,1
+Spesial Menu,15,Soto Daging,30000,porsi,2
+Spesial Menu,15,Sop Buntut/Iga,40000,porsi,3
+Spesial Menu,15,Dori Fillet,70000,porsi,4
+Spesial Menu,15,Nila Fillet,75000,porsi,5
+Spesial Menu,15,Burung Puyuh,55000,porsi,6
+Ayam,16,Ayam Pecel,27000,porsi,1
+Ayam,16,Ayam Bakar,27000,porsi,2
+Ayam,16,Ayam Cabe Ijo,27000,porsi,3
+Ayam,16,Ayam Penyet,27000,porsi,4
+Ayam,16,Ayam Pop,28000,porsi,5
+Ayam,16,Ayam Pecak,28000,porsi,6
+Ayam,16,Ayam Lada Hitam,28000,porsi,7
+Ayam,16,Nasi,6000,porsi,8
+Ayam Kampung,17,Ayam Kampung + Nasi,35000,porsi,1
+Ayam Kampung,17,Ayam Kampung Pop + Nasi,36000,porsi,2
+Ayam Kampung,17,Ayam Kampung Pecak + Nasi,36000,porsi,3
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Kakap,20000,ons,1
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Kerapu,18000,ons,2
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Gurami,13000,ons,3
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Bawal,18000,ons,4
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Nila,11000,ons,5
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Gembung + Nasi,26000,porsi,6
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Belut,30000,porsi,7
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Udang Sedang,30000,porsi,8
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Udang Gala Sungai,75000,porsi,9
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Cumi,30000,porsi,10
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Kepiting Lunak,65000,porsi,11
+Ikan (Bakar / Cabe Ijo / Asam Manis / Tauco),18,Lele + Nasi,20000,porsi,12
+Bebek,19,Bebek Bakar + Nasi,35000,porsi,1
+Bebek,19,Bebek Cabe Ijo + Nasi,35000,porsi,2
+Bebek,19,Bebek Penyet + Nasi,35000,porsi,3
+Bebek,19,Bebek Pecak + Nasi,35000,porsi,4
+Bebek,19,Bebek Pop + Nasi,36000,porsi,5
+Minuman,20,Expreso,13000,porsi,1
+Minuman,20,Sanger Panas,16000,porsi,2
+Minuman,20,Sanger Dingin,20000,porsi,3
+Minuman,20,Manis Panas,5000,porsi,4
+Minuman,20,Manis Dingin,7000,porsi,5
+Minuman,20,Milo Dingin,13000,porsi,6
+Minuman,20,Milo Panas,11000,porsi,7
+Minuman,20,Cappucino Dingin,12000,porsi,8
+Minuman,20,Susu Coklat/Putih Panas,10000,porsi,9
+Minuman,20,Susu Coklat/Putih Dingin,12000,porsi,10
+Minuman,20,Cappucino + Cincau,15000,porsi,11
+Minuman,20,Cappucino Panas,12000,porsi,12
+Juice,21,Jus Sirsak,17000,porsi,1
+Juice,21,Jus Alpukat,17000,porsi,2
+Juice,21,Jus Jeruk,15000,porsi,3
+Juice,21,Jus Semangka,15000,porsi,4
+Juice,21,Jus Martabe,17000,porsi,5
+Juice,21,Jus Belimbing,15000,porsi,6
+Juice,21,Jus Kuini,15000,porsi,7
+Juice,21,Jus Melon,15000,porsi,8
+Juice,21,Jus Marquisa,15000,porsi,9
+Juice,21,Jus Apel,15000,porsi,10
+Juice,21,Jus Lemon,15000,porsi,11
+Juice,21,Jus Terong Belanda,15000,porsi,12
+Juice,21,Jus Buah Naga,15000,porsi,13
+Juice,21,Jus Nanas,15000,porsi,14
+Juice,21,Jus Timun,15000,porsi,15
+Juice,21,Jus Wortel,15000,porsi,16
+Juice,21,Jus Mix,17000,porsi,17
