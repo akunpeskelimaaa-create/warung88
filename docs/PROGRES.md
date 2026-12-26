@@ -22,12 +22,12 @@ Diperbarui: 2026-12-26
 - Pra-Fase 1 (pemilik):
   - Rotasi secret key Supabase dev (pernah ditempel ke chat), lalu ganti `SUPABASE_SECRET_KEY` di `.env.local` sendiri.
   - Matikan pendaftaran publik di Supabase Auth.
-  - Buat akun pemilik dan kasir (Auto Confirm, password baru, bukan password proyek lama).
+  - Buat satu akun admin dengan peran `pemilik` (merangkap kasir; Auto Confirm, password kuat dan baru, bukan password proyek lama).
   - Isi 5 environment variables Vercel (nilai sama dengan `.env.example`; `NEXT_PUBLIC_SITE_URL=https://warung88-rouge.vercel.app`), lalu redeploy.
 - Fase 1: migrasi database, fungsi, RLS, bucket Storage, seed, uji publishable key.
 - Fase 2-8 sesuai `PROMPT_OPENCODE.md`.
 - Proyek Supabase `prod` belum dibuat.
-- Akun pemilik dan kasir belum ada (cek 2026-12-26: signup publik aktif, 0 user); peran di tabel `profil` diisi setelah Fase 1.
+- Akun admin (pemilik merangkap kasir) belum ada (cek 2026-12-26: signup publik aktif, 0 user); peran `pemilik` di tabel `profil` diisi setelah Fase 1.
 - Branch `main` belum ada; Production Branch Vercel masih `feat/setup`.
 
 ## Keputusan
@@ -40,6 +40,7 @@ Diperbarui: 2026-12-26
 - `@supabase/ssr` ditunda ke Fase 5, `server-only` ke Fase 1.
 - MCP Supabase sengaja write-enabled (tanpa `read_only=true`) agar migrasi Fase 1 bisa dijalankan lewat MCP; ubah URL di `~/.config/opencode/opencode.json` kalau mau read-only.
 - Vercel Production Branch = `feat/setup` sementara karena `main` belum ada; pindahkan ke `main` setelah branch itu dibuat.
+- Pemilik dan kasir digabung: satu akun Auth dengan peran `pemilik` (SPEK bagian 9: pemilik mencakup semua hak kasir). Enum `kasir` tetap dipertahankan untuk karyawan nanti; tidak ada perubahan skema. Fase 1 cukup menulis SQL peran untuk satu akun (`pemilik`). Konsekuensi: log aktivitas tidak bisa membedakan aksi pemilik vs kasir, jadi pakai password kuat, jangan dibagikan, dan signup publik tetap mati.
 - Usulan default untuk poin ambigu SPEK dipakai sampai pemilik memutuskan lain:
   - Batas hold per nomor WA: reservasi `PENDING_PAYMENT` yang belum lewat batas waktu + `WAITING_CONFIRMATION`.
   - Limit IP: jumlah reservasi berhasil per jam per `ip_hash`.
@@ -55,3 +56,4 @@ Diperbarui: 2026-12-26
 - Menunggu konfirmasi pemilik atas poin ambigu SPEK: batas hold per WA, limit IP, transisi status admin, status efektif EXPIRED, rumus slot, bentuk respons API, akses baca publik, seed area/meja, data asli (QRIS, WA, foto, DP, durasi/jeda).
 - Kebijakan DP hangus perlu ditinjau pemilik (risiko UU 8/1999) sebelum tayang publik; tetap `mode_demo`.
 - Secret key Supabase pernah ditempel ke chat; rotasi belum dilakukan.
+- Pemisahan akun kasir ditunda sampai ada karyawan; dengan satu akun, jejak audit hanya atas nama pemilik.
