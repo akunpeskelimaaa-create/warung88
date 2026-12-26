@@ -13,6 +13,7 @@ Diperbarui: 2026-12-26
   - `README.md`, halaman ini, `.github/workflows/ci.yml` (lint, typecheck, test, build).
 - Supabase: proyek dev `bcfofkrgdyxzdzomkjiz` dipakai untuk `.env.local`.
 - Verifikasi lokal: `lint`, `typecheck`, `test` (0 test, lulus), `format:check`, `build` lulus; `build` tanpa `.env.local` juga lulus (siap untuk CI tanpa secret).
+- Branch `feat/setup` di-push ke `https://github.com/akunpeskelimaaa-create/warung88`; CI GitHub Actions lulus (lint, typecheck, test, build).
 
 ## Belum
 
@@ -20,7 +21,7 @@ Diperbarui: 2026-12-26
 - Fase 2-8 sesuai `PROMPT_OPENCODE.md`.
 - Proyek Supabase `prod` belum dibuat.
 - Akun pemilik dan kasir di Supabase Auth dan pengisian peran di tabel `profil` (menunggu Fase 1).
-- Push branch ke GitHub dan deploy Vercel.
+- Deploy Vercel dan pengisian environment variables.
 
 ## Keputusan
 
