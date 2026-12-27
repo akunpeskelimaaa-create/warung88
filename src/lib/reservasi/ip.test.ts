@@ -2,13 +2,27 @@ import { describe, expect, it } from "vitest";
 import { ambilIp, hashIp } from "./ip";
 
 describe("ambilIp", () => {
-  it("mengambil IP pertama dari x-forwarded-for lalu x-real-ip", () => {
+  it("mengutamakan header Vercel lalu x-real-ip lalu x-forwarded-for", () => {
+    expect(
+      ambilIp(
+        new Headers({
+          "x-vercel-forwarded-for": "203.0.113.9, 10.0.0.2",
+          "x-real-ip": "203.0.113.8",
+          "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+        }),
+      ),
+    ).toBe("203.0.113.9");
+    expect(
+      ambilIp(
+        new Headers({
+          "x-real-ip": "203.0.113.8",
+          "x-forwarded-for": "203.0.113.7",
+        }),
+      ),
+    ).toBe("203.0.113.8");
     expect(
       ambilIp(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" })),
     ).toBe("203.0.113.7");
-    expect(ambilIp(new Headers({ "x-real-ip": "203.0.113.8" }))).toBe(
-      "203.0.113.8",
-    );
     expect(ambilIp(new Headers())).toBeNull();
   });
 });

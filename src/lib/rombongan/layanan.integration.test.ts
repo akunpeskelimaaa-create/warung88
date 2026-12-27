@@ -135,6 +135,68 @@ describe.skipIf(!adaEnv)("permintaan rombongan (database dev)", () => {
     expect(count).toBe(1);
   });
 
+  it("membatasi lima permintaan rombongan per IP dalam satu jam", async () => {
+    const pengaturan = await ambilPengaturan();
+    const slot = daftarSlotRombongan(pengaturan);
+    const { min, maks } = rentangTanggalRombongan(pengaturan, new Date());
+    const { data: tutup } = await db()
+      .from("tanggal_tutup")
+      .select("tanggal")
+      .gte("tanggal", min)
+      .lte("tanggal", maks);
+    const sudahTutup = new Set(
+      ((tutup ?? []) as { tanggal: string }[]).map((baris) => baris.tanggal),
+    );
+    let tanggalBebas: string | null = null;
+    for (let i = 0; i <= pengaturan.maksHari; i += 1) {
+      const tanggal = tambahHari(min, i);
+      if (!sudahTutup.has(tanggal)) {
+        tanggalBebas = tanggal;
+        break;
+      }
+    }
+    expect(tanggalBebas).not.toBeNull();
+
+    const hashIp = `uji-${randomUUID()}`;
+    const namaDasar = `Uji Rate ${randomUUID().slice(0, 8)}`;
+    for (let i = 1; i <= 5; i += 1) {
+      const hasil = await kirimPermintaanRombongan(
+        {
+          nama: `${namaDasar} ${i}`,
+          no_wa: "081234567890",
+          tanggal: tanggalBebas!,
+          jam: slot[0],
+          jumlah_tamu: 10,
+          catatan: "",
+        },
+        hashIp,
+      );
+      expect(hasil.ok).toBe(true);
+    }
+
+    const keenam = await kirimPermintaanRombongan(
+      {
+        nama: `${namaDasar} 6`,
+        no_wa: "081234567890",
+        tanggal: tanggalBebas!,
+        jam: slot[0],
+        jumlah_tamu: 10,
+        catatan: "",
+      },
+      hashIp,
+    );
+    expect(keenam.ok).toBe(false);
+    expect(keenam.pesan).toContain("Terlalu banyak");
+
+    const { data: baris, error } = await db()
+      .from("permintaan_rombongan")
+      .select("id")
+      .eq("ip_hash", hashIp);
+    expect(error).toBeNull();
+    expect(baris?.length).toBe(5);
+    for (const item of baris ?? []) idDibuat.push(Number(item.id));
+  });
+
   it("publishable key dan user tanpa profil tidak bisa membaca atau menulis permintaan rombongan", async () => {
     const publik = createClient(supabaseUrl!, publishableKey!, {
       auth: { persistSession: false, autoRefreshToken: false },

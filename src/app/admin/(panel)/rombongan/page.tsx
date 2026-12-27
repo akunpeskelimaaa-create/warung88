@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { TombolAksi } from "@/components/admin/tombol-aksi";
+import { wajibAktorAdmin } from "@/lib/admin/sesi";
 import { formatJam, tautanWhatsApp } from "@/lib/katalog/format";
 import { formatTanggalPanjang } from "@/lib/reservasi/tampilan";
+import { normalisasiHalamanRombongan } from "@/lib/rombongan/aturan";
 import { ambilDaftarRombongan } from "@/lib/rombongan/layanan";
-import { wajibAktorAdmin } from "@/lib/admin/sesi";
+import { hapusRombonganAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +14,24 @@ export const metadata: Metadata = {
   title: "Permintaan rombongan",
 };
 
-export default async function HalamanRombonganAdmin() {
-  await wajibAktorAdmin();
-  const daftar = await ambilDaftarRombongan();
+const KELAS_TOMBOL =
+  "inline-flex min-h-11 items-center justify-center rounded-[2px] px-4 py-2 text-isi font-bold";
+
+export default async function HalamanRombonganAdmin({
+  searchParams,
+}: {
+  searchParams: Promise<{ halaman?: string }>;
+}) {
+  const aktor = await wajibAktorAdmin();
+  const params = await searchParams;
+  const halaman = normalisasiHalamanRombongan(params.halaman);
+  const hasil = await ambilDaftarRombongan(halaman);
+  const hrefSebelumnya =
+    hasil.halaman > 1 ? `/admin/rombongan?halaman=${hasil.halaman - 1}` : null;
+  const hrefBerikutnya =
+    hasil.halaman < hasil.totalHalaman
+      ? `/admin/rombongan?halaman=${hasil.halaman + 1}`
+      : null;
 
   return (
     <div className="space-y-6">
@@ -33,17 +52,17 @@ export default async function HalamanRombonganAdmin() {
         >
           Daftar permintaan{" "}
           <span className="font-isi text-isi font-bold text-teks-redup">
-            ({daftar.length})
+            ({hasil.total.toLocaleString("id-ID")})
           </span>
         </h2>
 
-        {daftar.length === 0 ? (
+        {hasil.daftar.length === 0 ? (
           <p className="rounded-[2px] border border-garis bg-putih px-4 py-4 text-isi text-teks-redup">
             Belum ada permintaan rombongan.
           </p>
         ) : (
           <ul className="space-y-4">
-            {daftar.map((item) => (
+            {hasil.daftar.map((item) => (
               <li key={item.id}>
                 <article className="rounded-[2px] border border-garis bg-putih p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -103,11 +122,54 @@ export default async function HalamanRombonganAdmin() {
                       {item.catatan}
                     </p>
                   ) : null}
+
+                  {aktor.peran === "pemilik" ? (
+                    <div className="mt-4 border-t border-garis pt-3">
+                      <TombolAksi
+                        aksi={hapusRombonganAction}
+                        label="Hapus permintaan"
+                        labelPending="Menghapus..."
+                        kolom={{ id: String(item.id) }}
+                        varian="bahaya"
+                        konfirmasi={`Hapus permintaan rombongan dari ${item.nama}?`}
+                      />
+                    </div>
+                  ) : null}
                 </article>
               </li>
             ))}
           </ul>
         )}
+
+        {hasil.totalHalaman > 1 ? (
+          <nav
+            aria-label="Halaman permintaan rombongan"
+            className="flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {hrefSebelumnya ? (
+                <Link
+                  href={hrefSebelumnya}
+                  className={`${KELAS_TOMBOL} border border-garis-kontrol bg-putih text-tinta hover:bg-kertas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kayu`}
+                >
+                  Sebelumnya
+                </Link>
+              ) : null}
+              {hrefBerikutnya ? (
+                <Link
+                  href={hrefBerikutnya}
+                  className={`${KELAS_TOMBOL} bg-rumput text-putih hover:bg-rumput-gelap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kayu`}
+                >
+                  Berikutnya
+                </Link>
+              ) : null}
+            </div>
+            <p className="text-mikro text-teks-redup">
+              Halaman {hasil.halaman.toLocaleString("id-ID")} dari{" "}
+              {hasil.totalHalaman.toLocaleString("id-ID")}
+            </p>
+          </nav>
+        ) : null}
       </section>
     </div>
   );

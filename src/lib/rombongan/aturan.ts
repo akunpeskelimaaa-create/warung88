@@ -8,6 +8,7 @@ import {
 
 export const MAKS_TAMU = 500;
 export const MAKS_CATATAN = 500;
+export const PER_HALAMAN_ROMBONGAN = 50;
 export const DURASI_SLOT_ROMBONGAN_MENIT = 30;
 export const PESAN_TANGGAL_TUTUP =
   "Warung 88 tutup pada tanggal tersebut. Pilih tanggal lain.";
@@ -32,6 +33,23 @@ export type StatusFormRombongan =
 
 export type HasilValidasiRombongan =
   { ok: true; data: DataPermintaanRombongan } | { ok: false; pesan: string };
+
+export function normalisasiHalamanRombongan(nilai?: string | null): number {
+  const halaman = Number(nilai);
+  return Number.isSafeInteger(halaman) && halaman > 0 ? halaman : 1;
+}
+
+export function rentangHalamanRombongan(halaman: number): {
+  dari: number;
+  sampai: number;
+} {
+  const dari = (halaman - 1) * PER_HALAMAN_ROMBONGAN;
+  return { dari, sampai: dari + PER_HALAMAN_ROMBONGAN - 1 };
+}
+
+export function totalHalamanRombongan(total: number): number {
+  return total <= 0 ? 1 : Math.ceil(total / PER_HALAMAN_ROMBONGAN);
+}
 
 export function daftarSlotRombongan(
   pengaturan: Pick<BatasRombongan, "jamBuka" | "jamTutup">,

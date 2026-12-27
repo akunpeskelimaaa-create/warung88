@@ -1,9 +1,16 @@
 import { createHmac } from "node:crypto";
 
+function ipPertama(nilai: string | null): string | null {
+  return nilai?.split(",")[0]?.trim() || null;
+}
+
 export function ambilIp(headers: Headers): string | null {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || headers.get("x-real-ip")?.trim();
-  return ip || null;
+  return (
+    ipPertama(headers.get("x-vercel-forwarded-for")) ||
+    headers.get("x-real-ip")?.trim() ||
+    ipPertama(headers.get("x-forwarded-for")) ||
+    null
+  );
 }
 
 export function hashIp(ip: string, salt: string): string {

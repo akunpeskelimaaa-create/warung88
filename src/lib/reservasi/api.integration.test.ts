@@ -904,6 +904,33 @@ describe.skipIf(!adaEnv)("API reservasi (database dev)", () => {
       error: { kode: "VALIDASI", pesan: "nomor WA tidak valid" },
     });
 
+    const namaPanjang = await postReservasi({
+      ...bodyDasar,
+      nama: "a".repeat(81),
+    });
+    expect(namaPanjang.status).toBe(422);
+    expect(await namaPanjang.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "nama maksimal 80 karakter" },
+    });
+
+    const waPanjang = await postReservasi({
+      ...bodyDasar,
+      no_wa: "0".repeat(21),
+    });
+    expect(waPanjang.status).toBe(422);
+    expect(await waPanjang.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "nomor WA maksimal 20 karakter" },
+    });
+
+    const catatanPanjang = await postReservasi({
+      ...bodyDasar,
+      catatan: "a".repeat(301),
+    });
+    expect(catatanPanjang.status).toBe(422);
+    expect(await catatanPanjang.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "catatan maksimal 300 karakter" },
+    });
+
     const tanggalSalah = await postReservasi({
       ...bodyDasar,
       tanggal: "2026-02-31",

@@ -1,44 +1,10 @@
-import { z } from "zod";
 import { GalatApi, responsDariGalat, responsJson } from "@/lib/http";
-import { tanggalValid } from "@/lib/reservasi/aturan";
 import { ambilIp, hashIp } from "@/lib/reservasi/ip";
 import { buatReservasi } from "@/lib/reservasi/layanan";
-import {
-  MAKS_ITEM_PREORDER,
-  MAKS_JUMLAH_ITEM_PREORDER,
-} from "@/lib/reservasi/preorder";
+import { skemaBuat } from "@/lib/reservasi/validasi";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-const skemaItemPreOrder = z.object({
-  menu_id: z.number().int().positive("item pre-order tidak valid"),
-  jumlah: z
-    .number()
-    .int("jumlah item pre-order tidak valid")
-    .min(1, "jumlah item pre-order tidak valid")
-    .max(MAKS_JUMLAH_ITEM_PREORDER, "jumlah item pre-order tidak valid"),
-});
-
-const skemaBuat = z.object({
-  nama: z.string().trim().min(1, "nama wajib diisi"),
-  no_wa: z.string().trim().min(1, "nomor WA wajib diisi"),
-  meja_id: z.number().int().positive("meja tidak valid"),
-  tanggal: z.string().refine(tanggalValid, "tanggal tidak valid"),
-  jam: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "jam tidak valid"),
-  tamu: z.number().int().min(1, "jumlah tamu tidak valid"),
-  catatan: z.string().nullable().optional(),
-  items: z
-    .array(skemaItemPreOrder)
-    .max(MAKS_ITEM_PREORDER, "maksimal 50 item pre-order")
-    .refine(
-      (daftar) =>
-        new Set(daftar.map((item) => item.menu_id)).size === daftar.length,
-      "item pre-order duplikat",
-    )
-    .optional(),
-  setuju: z.literal(true),
-});
 
 export async function POST(request: Request) {
   try {

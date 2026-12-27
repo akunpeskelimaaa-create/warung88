@@ -3,8 +3,11 @@ import {
   daftarSlotRombongan,
   MAKS_CATATAN,
   MAKS_TAMU,
+  normalisasiHalamanRombongan,
   PESAN_TANGGAL_TUTUP,
+  rentangHalamanRombongan,
   rentangTanggalRombongan,
+  totalHalamanRombongan,
   validasiPermintaanRombongan,
   type BatasRombongan,
 } from "./aturan";
@@ -161,5 +164,20 @@ describe("aturan permintaan rombongan", () => {
       min: "2026-12-27",
       maks: "2027-01-26",
     });
+  });
+});
+
+describe("halaman daftar rombongan", () => {
+  it("menormalkan halaman dan menghitung rentang serta total halaman", () => {
+    expect(normalisasiHalamanRombongan(undefined)).toBe(1);
+    expect(normalisasiHalamanRombongan("0")).toBe(1);
+    expect(normalisasiHalamanRombongan("-2")).toBe(1);
+    expect(normalisasiHalamanRombongan("abc")).toBe(1);
+    expect(normalisasiHalamanRombongan("3")).toBe(3);
+    expect(rentangHalamanRombongan(2)).toEqual({ dari: 50, sampai: 99 });
+    expect(totalHalamanRombongan(0)).toBe(1);
+    expect(totalHalamanRombongan(50)).toBe(1);
+    expect(totalHalamanRombongan(51)).toBe(2);
+    expect(totalHalamanRombongan(101)).toBe(3);
   });
 });

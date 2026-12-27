@@ -10,6 +10,7 @@ export function TombolAksi({
   labelPending,
   kolom,
   varian = "sekunder",
+  konfirmasi,
 }: {
   aksi: (
     sebelumnya: StatusForm | null,
@@ -19,6 +20,7 @@ export function TombolAksi({
   labelPending?: string;
   kolom: Record<string, string>;
   varian?: "utama" | "sekunder" | "bahaya";
+  konfirmasi?: string;
 }) {
   const [status, formAction, pending] = useActionState(aksi, null);
   const kelas =
@@ -30,7 +32,16 @@ export function TombolAksi({
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <form action={formAction}>
+      <form
+        action={formAction}
+        onSubmit={
+          konfirmasi
+            ? (event) => {
+                if (!window.confirm(konfirmasi)) event.preventDefault();
+              }
+            : undefined
+        }
+      >
         {Object.entries(kolom).map(([nama, nilai]) => (
           <input key={nama} type="hidden" name={nama} value={nilai} />
         ))}
