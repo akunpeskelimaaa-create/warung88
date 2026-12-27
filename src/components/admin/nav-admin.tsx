@@ -6,6 +6,11 @@ import { usePathname } from "next/navigation";
 const MENU_PEMILIK = [
   { href: "/admin", label: "Antrian", cocok: "/admin" },
   { href: "/admin/reservasi", label: "Reservasi", cocok: "/admin/reservasi" },
+  {
+    href: "/admin/rombongan",
+    label: "Rombongan",
+    cocok: "/admin/rombongan",
+  },
   { href: "/admin/menu", label: "Menu", cocok: "/admin/menu" },
   { href: "/admin/meja", label: "Meja", cocok: "/admin/meja" },
   {
@@ -18,6 +23,11 @@ const MENU_PEMILIK = [
 const MENU_KASIR = [
   { href: "/admin", label: "Antrian", cocok: "/admin" },
   { href: "/admin/reservasi", label: "Reservasi", cocok: "/admin/reservasi" },
+  {
+    href: "/admin/rombongan",
+    label: "Rombongan",
+    cocok: "/admin/rombongan",
+  },
   { href: "/admin/menu", label: "Menu", cocok: "/admin/menu" },
 ] as const;
 

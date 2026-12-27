@@ -60,6 +60,14 @@ export function Footer({ pengaturan }: { pengaturan: PengaturanPublik }) {
                   Reservasi meja
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/rombongan"
+                  className="inline-flex min-h-11 items-center text-isi text-tinta underline-offset-4 transition-colors hover:text-kayu hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kayu"
+                >
+                  Permintaan rombongan
+                </Link>
+              </li>
             </ul>
           </nav>
 
