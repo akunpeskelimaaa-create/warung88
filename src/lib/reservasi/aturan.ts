@@ -125,6 +125,56 @@ export function validasiWaktu(
   return { ok: true, mulai, selesai, terkunciSampai };
 }
 
+export function daftarSlot(
+  pengaturan: Pick<PengaturanWaktu, "jamBuka" | "jamTutup" | "durasiMenit">,
+): string[] {
+  const buka = detikDariJam(pengaturan.jamBuka);
+  const tutup = detikDariJam(pengaturan.jamTutup);
+  if (
+    buka === null ||
+    tutup === null ||
+    !Number.isInteger(pengaturan.durasiMenit) ||
+    pengaturan.durasiMenit <= 0
+  ) {
+    return [];
+  }
+
+  const slots: string[] = [];
+  const durasiDetik = pengaturan.durasiMenit * 60;
+  for (let detik = buka; detik + durasiDetik <= tutup; detik += 1800) {
+    const jam = String(Math.floor(detik / 3600)).padStart(2, "0");
+    const menit = String(Math.floor((detik % 3600) / 60)).padStart(2, "0");
+    slots.push(`${jam}:${menit}`);
+  }
+  return slots;
+}
+
+export function rentangTanggal(
+  pengaturan: Pick<PengaturanWaktu, "maksHari">,
+  sekarang: Date,
+): { min: string; maks: string } {
+  const min = tanggalJakarta(sekarang);
+  return { min, maks: tambahHari(min, Math.max(0, pengaturan.maksHari)) };
+}
+
+export function nilaiAwalReservasi(
+  pengaturan: PengaturanWaktu,
+  sekarang: Date,
+): { tanggal: string; jam: string } | null {
+  const slots = daftarSlot(pengaturan);
+  if (slots.length === 0 || !Number.isFinite(pengaturan.maksHari)) return null;
+
+  const { min, maks } = rentangTanggal(pengaturan, sekarang);
+  for (let tanggal = min; tanggal <= maks; tanggal = tambahHari(tanggal, 1)) {
+    for (const jam of slots) {
+      if (validasiWaktu({ tanggal, jam }, pengaturan, { sekarang }).ok) {
+        return { tanggal, jam };
+      }
+    }
+  }
+  return null;
+}
+
 export function normalisasiNoWa(noWa: string): string | null {
   let nomor = noWa.replace(/[^0-9]/g, "");
   if (nomor.startsWith("0")) {

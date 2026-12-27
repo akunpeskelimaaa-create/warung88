@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it } from "vitest";
 import { GET as healthGET } from "@/app/api/health/route";
@@ -24,7 +25,61 @@ function db() {
 
 const tokenDibuat: string[] = [];
 const tanggalTutupDibuat: string[] = [];
+const menuDibuat: number[] = [];
+const kategoriDibuat: number[] = [];
 let nomorUrut = 0;
+
+type OpsiMenuUji = {
+  kategoriId?: number;
+  kategoriAktif?: boolean;
+  satuan?: "porsi" | "ons";
+  tersedia?: boolean;
+  aktif?: boolean;
+  harga?: number;
+  nama?: string;
+};
+
+async function buatKategoriUji(aktif = true): Promise<number> {
+  const { data, error } = await db()
+    .from("kategori_menu")
+    .insert({
+      nama: `Uji Preorder ${randomUUID().slice(0, 8)}`,
+      urutan: 900,
+      aktif,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const id = Number(data.id);
+  kategoriDibuat.push(id);
+  return id;
+}
+
+async function buatMenuUji(
+  opsi: OpsiMenuUji = {},
+): Promise<{ id: number; nama: string; harga: number }> {
+  const kategoriId =
+    opsi.kategoriId ?? (await buatKategoriUji(opsi.kategoriAktif ?? true));
+  const nama = opsi.nama ?? `Menu Uji ${randomUUID().slice(0, 8)}`;
+  const harga = opsi.harga ?? 12500;
+  const { data, error } = await db()
+    .from("menu")
+    .insert({
+      kategori_id: kategoriId,
+      nama,
+      harga,
+      satuan: opsi.satuan ?? "porsi",
+      tersedia: opsi.tersedia ?? true,
+      aktif: opsi.aktif ?? true,
+      urutan: 900,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const id = Number(data.id);
+  menuDibuat.push(id);
+  return { id, nama, harga };
+}
 
 function waUnik() {
   nomorUrut += 1;
@@ -112,6 +167,19 @@ afterEach(async () => {
       .in("tanggal", tanggalTutupDibuat);
     if (error) throw error;
     tanggalTutupDibuat.length = 0;
+  }
+  if (menuDibuat.length > 0) {
+    const { error } = await admin.from("menu").delete().in("id", menuDibuat);
+    if (error) throw error;
+    menuDibuat.length = 0;
+  }
+  if (kategoriDibuat.length > 0) {
+    const { error } = await admin
+      .from("kategori_menu")
+      .delete()
+      .in("id", kategoriDibuat);
+    if (error) throw error;
+    kategoriDibuat.length = 0;
   }
 });
 
@@ -279,6 +347,12 @@ describe.skipIf(!adaEnv)("API reservasi (database dev)", () => {
     );
     expect(respons.status).toBe(200);
     expect(respons.headers.get("cache-control")).toContain("no-store");
+    const waktuServer = respons.headers.get("x-waktu-server");
+    expect(waktuServer).not.toBeNull();
+    expect(Number.isFinite(Date.parse(waktuServer!))).toBe(true);
+    expect(Math.abs(Date.now() - Date.parse(waktuServer!))).toBeLessThan(
+      10_000,
+    );
     const body = (await respons.json()) as Record<string, unknown>;
     expect(Object.keys(body).sort()).toEqual([
       "alasan",
@@ -286,6 +360,7 @@ describe.skipIf(!adaEnv)("API reservasi (database dev)", () => {
       "dibuat_pada",
       "diverifikasi_pada",
       "dp_dikembalikan_pada",
+      "items",
       "jumlah_tamu",
       "kedaluwarsa_pada",
       "kode",
@@ -544,6 +619,99 @@ describe.skipIf(!adaEnv)("API reservasi (database dev)", () => {
     });
   });
 
+  it("Idempotency-Key mengembalikan reservasi yang sama dan menolak payload berbeda", async () => {
+    const meja = await mejaAktif(1);
+    const mejaUji = meja[0];
+    const tanggalUji = tanggal(29);
+    const kunci = `uji-${randomUUID()}`;
+    const body = {
+      nama: "Uji Idempotensi",
+      no_wa: waUnik(),
+      meja_id: mejaUji.id,
+      tanggal: tanggalUji,
+      jam: "11:00",
+      tamu: 1,
+      catatan: "payload pertama",
+      setuju: true,
+    };
+
+    const pertama = await postReservasi(body, {
+      "idempotency-key": kunci,
+    });
+    expect(pertama.status).toBe(201);
+    const hasilPertama = (await pertama.json()) as {
+      token: string;
+      kode: string;
+      nominal_dp: number;
+      kedaluwarsa_pada: string;
+    };
+    tokenDibuat.push(hasilPertama.token);
+
+    const ulang = await postReservasi(body, {
+      "idempotency-key": kunci,
+    });
+    expect(ulang.status).toBe(201);
+    expect(await ulang.json()).toEqual(hasilPertama);
+
+    const konflik = await postReservasi(
+      { ...body, catatan: "payload berbeda" },
+      { "idempotency-key": kunci },
+    );
+    expect(konflik.status).toBe(422);
+    expect(await konflik.json()).toMatchObject({
+      error: { kode: "IDEMPOTENSI_KONFLIK" },
+    });
+
+    const tidakValid = await postReservasi(body, {
+      "idempotency-key": "pendek",
+    });
+    expect(tidakValid.status).toBe(422);
+    expect(await tidakValid.json()).toMatchObject({
+      error: { kode: "VALIDASI" },
+    });
+
+    const { count, error } = await db()
+      .from("reservasi")
+      .select("id", { count: "exact", head: true })
+      .eq("idempotency_key", kunci);
+    expect(error).toBeNull();
+    expect(count).toBe(1);
+  });
+
+  it("dua POST serentak dengan Idempotency-Key sama hanya membuat satu reservasi", async () => {
+    const meja = await mejaAktif(1);
+    const mejaUji = meja[0];
+    const tanggalUji = tanggal(30);
+    const kunci = `serentak-${randomUUID()}`;
+    const body = {
+      nama: "Uji Idempotensi Serentak",
+      no_wa: waUnik(),
+      meja_id: mejaUji.id,
+      tanggal: tanggalUji,
+      jam: "11:00",
+      tamu: 1,
+      setuju: true,
+    };
+
+    const [pertama, kedua] = await Promise.all([
+      postReservasi(body, { "idempotency-key": kunci }),
+      postReservasi(body, { "idempotency-key": kunci }),
+    ]);
+    expect(pertama.status).toBe(201);
+    expect(kedua.status).toBe(201);
+    const hasilPertama = (await pertama.json()) as { token: string };
+    const hasilKedua = (await kedua.json()) as { token: string };
+    expect(hasilKedua.token).toBe(hasilPertama.token);
+    tokenDibuat.push(hasilPertama.token);
+
+    const { count, error } = await db()
+      .from("reservasi")
+      .select("id", { count: "exact", head: true })
+      .eq("idempotency_key", kunci);
+    expect(error).toBeNull();
+    expect(count).toBe(1);
+  });
+
   it("dua POST serentak untuk meja dan jam sama menghasilkan satu 201 dan satu 409", async () => {
     const meja = await mejaAktif(1);
     const mejaUji = meja[0];
@@ -717,11 +885,11 @@ describe.skipIf(!adaEnv)("API reservasi (database dev)", () => {
 
     const items = await postReservasi({
       ...bodyDasar,
-      items: [{ menu_id: 1, jumlah: 1 }],
+      items: [{ menu_id: "bukan-angka", jumlah: 1 }],
     });
     expect(items.status).toBe(422);
     expect(await items.json()).toMatchObject({
-      error: { kode: "VALIDASI", pesan: "pre-order belum tersedia" },
+      error: { kode: "VALIDASI" },
     });
 
     const setuju = await postReservasi({ ...bodyDasar, setuju: false });
@@ -774,5 +942,256 @@ describe.skipIf(!adaEnv)("API reservasi (database dev)", () => {
     expect(await tanggalQuerySalah.json()).toMatchObject({
       error: { kode: "VALIDASI" },
     });
+  });
+
+  it("POST /api/reservasi menyimpan snapshot pre-order dan GET mengembalikannya", async () => {
+    const mejaUji = (await mejaAktif(1))[0];
+    const menuUji = await buatMenuUji({ harga: 12500 });
+    const tanggalUji = tanggal(18);
+    const buat = await postReservasi({
+      nama: "Uji Pre-order",
+      no_wa: waUnik(),
+      meja_id: mejaUji.id,
+      tanggal: tanggalUji,
+      jam: "11:00",
+      tamu: 1,
+      items: [{ menu_id: menuUji.id, jumlah: 2 }],
+      setuju: true,
+    });
+    expect(buat.status).toBe(201);
+    const dibuat = (await buat.json()) as { token: string };
+    tokenDibuat.push(dibuat.token);
+
+    const itemTersimpan = [
+      {
+        nama_saat_pesan: menuUji.nama,
+        harga_saat_pesan: 12500,
+        jumlah: 2,
+      },
+    ];
+    const ambilItem = async () => {
+      const respons = await reservasiGET(
+        new Request(`http://localhost/api/reservasi/${dibuat.token}`),
+        { params: Promise.resolve({ token: dibuat.token }) },
+      );
+      expect(respons.status).toBe(200);
+      return (await respons.json()) as { items: unknown[] };
+    };
+
+    const awal = await ambilItem();
+    expect(awal.items).toEqual(itemTersimpan);
+    expect(awal.items[0]).not.toHaveProperty("menu_id");
+
+    const { error: ubahError } = await db()
+      .from("menu")
+      .update({ nama: `${menuUji.nama} Baru`, harga: 15000 })
+      .eq("id", menuUji.id);
+    expect(ubahError).toBeNull();
+
+    const setelahUbah = await ambilItem();
+    expect(setelahUbah.items).toEqual(itemTersimpan);
+  });
+
+  it("POST /api/reservasi menolak pre-order tidak valid secara atomik", async () => {
+    const mejaUji = (await mejaAktif(1))[0];
+    const tanggalUji = tanggal(17);
+    const bodyPreOrder = (noWa: string, items: unknown[]) => ({
+      nama: "Uji Pre-order Tidak Valid",
+      no_wa: noWa,
+      meja_id: mejaUji.id,
+      tanggal: tanggalUji,
+      jam: "11:00",
+      tamu: 1,
+      items,
+      setuju: true,
+    });
+
+    const menuOns = await buatMenuUji({ satuan: "ons" });
+    const waOns = waUnik();
+    const responsOns = await postReservasi(
+      bodyPreOrder(waOns, [{ menu_id: menuOns.id, jumlah: 1 }]),
+    );
+    expect(responsOns.status).toBe(422);
+    expect(await responsOns.json()).toMatchObject({
+      error: {
+        kode: "VALIDASI",
+        pesan: "menu per ons tidak bisa di-pre-order",
+      },
+    });
+    const { count: jumlahOns, error: hitungOnsError } = await db()
+      .from("reservasi")
+      .select("id", { count: "exact", head: true })
+      .eq("no_wa", `62${waOns.slice(1)}`);
+    expect(hitungOnsError).toBeNull();
+    expect(jumlahOns).toBe(0);
+
+    const menuHabis = await buatMenuUji({ tersedia: false });
+    const responsHabis = await postReservasi(
+      bodyPreOrder(waUnik(), [{ menu_id: menuHabis.id, jumlah: 1 }]),
+    );
+    expect(responsHabis.status).toBe(422);
+    expect(await responsHabis.json()).toMatchObject({
+      error: {
+        kode: "VALIDASI",
+        pesan: "menu pre-order sedang tidak tersedia",
+      },
+    });
+
+    const menuNonaktif = await buatMenuUji({ aktif: false });
+    const responsNonaktif = await postReservasi(
+      bodyPreOrder(waUnik(), [{ menu_id: menuNonaktif.id, jumlah: 1 }]),
+    );
+    expect(responsNonaktif.status).toBe(422);
+    expect(await responsNonaktif.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "menu pre-order tidak tersedia" },
+    });
+
+    const kategoriNonaktif = await buatKategoriUji(false);
+    const menuKategoriNonaktif = await buatMenuUji({
+      kategoriId: kategoriNonaktif,
+    });
+    const responsKategoriNonaktif = await postReservasi(
+      bodyPreOrder(waUnik(), [{ menu_id: menuKategoriNonaktif.id, jumlah: 1 }]),
+    );
+    expect(responsKategoriNonaktif.status).toBe(422);
+    expect(await responsKategoriNonaktif.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "menu pre-order tidak tersedia" },
+    });
+
+    const menuValid = await buatMenuUji();
+    const responsDuplikat = await postReservasi(
+      bodyPreOrder(waUnik(), [
+        { menu_id: menuValid.id, jumlah: 1 },
+        { menu_id: menuValid.id, jumlah: 2 },
+      ]),
+    );
+    expect(responsDuplikat.status).toBe(422);
+    expect(await responsDuplikat.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "item pre-order duplikat" },
+    });
+
+    for (const jumlah of [0, 100]) {
+      const responsJumlah = await postReservasi(
+        bodyPreOrder(waUnik(), [{ menu_id: menuValid.id, jumlah }]),
+      );
+      expect(responsJumlah.status).toBe(422);
+      expect(await responsJumlah.json()).toMatchObject({
+        error: {
+          kode: "VALIDASI",
+          pesan: "jumlah item pre-order tidak valid",
+        },
+      });
+    }
+
+    const responsTerlaluBanyak = await postReservasi(
+      bodyPreOrder(
+        waUnik(),
+        Array.from({ length: 51 }, (_, indeks) => ({
+          menu_id: menuValid.id + indeks,
+          jumlah: 1,
+        })),
+      ),
+    );
+    expect(responsTerlaluBanyak.status).toBe(422);
+    expect(await responsTerlaluBanyak.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "maksimal 50 item pre-order" },
+    });
+
+    const responsTidakAda = await postReservasi(
+      bodyPreOrder(waUnik(), [{ menu_id: 2_000_000_000, jumlah: 1 }]),
+    );
+    expect(responsTidakAda.status).toBe(422);
+    expect(await responsTidakAda.json()).toMatchObject({
+      error: { kode: "VALIDASI", pesan: "menu pre-order tidak tersedia" },
+    });
+  });
+
+  it("Idempotency-Key membandingkan item pre-order tanpa memedulikan urutan", async () => {
+    const mejaUji = (await mejaAktif(1))[0];
+    const menuA = await buatMenuUji({ harga: 12500 });
+    const menuB = await buatMenuUji({ harga: 8000 });
+    const tanggalUji = tanggal(16);
+    const kunci = `preorder-${randomUUID()}`;
+    const body = {
+      nama: "Uji Idempotensi Pre-order",
+      no_wa: waUnik(),
+      meja_id: mejaUji.id,
+      tanggal: tanggalUji,
+      jam: "11:00",
+      tamu: 1,
+      items: [
+        { menu_id: menuA.id, jumlah: 1 },
+        { menu_id: menuB.id, jumlah: 2 },
+      ],
+      setuju: true,
+    };
+
+    const pertama = await postReservasi(body, {
+      "idempotency-key": kunci,
+    });
+    expect(pertama.status).toBe(201);
+    const hasilPertama = (await pertama.json()) as { token: string };
+    tokenDibuat.push(hasilPertama.token);
+
+    const ulang = await postReservasi(
+      { ...body, items: [...body.items].reverse() },
+      { "idempotency-key": kunci },
+    );
+    expect(ulang.status).toBe(201);
+    expect(await ulang.json()).toEqual(hasilPertama);
+
+    const konflikJumlah = await postReservasi(
+      {
+        ...body,
+        items: [
+          { menu_id: menuA.id, jumlah: 2 },
+          { menu_id: menuB.id, jumlah: 2 },
+        ],
+      },
+      { "idempotency-key": kunci },
+    );
+    expect(konflikJumlah.status).toBe(422);
+    expect(await konflikJumlah.json()).toMatchObject({
+      error: { kode: "IDEMPOTENSI_KONFLIK" },
+    });
+
+    const konflikKosong = await postReservasi(
+      { ...body, items: [] },
+      { "idempotency-key": kunci },
+    );
+    expect(konflikKosong.status).toBe(422);
+    expect(await konflikKosong.json()).toMatchObject({
+      error: { kode: "IDEMPOTENSI_KONFLIK" },
+    });
+
+    const { count, error } = await db()
+      .from("reservasi")
+      .select("id", { count: "exact", head: true })
+      .eq("idempotency_key", kunci);
+    expect(error).toBeNull();
+    expect(count).toBe(1);
+
+    const detail = await reservasiGET(
+      new Request(`http://localhost/api/reservasi/${hasilPertama.token}`),
+      { params: Promise.resolve({ token: hasilPertama.token }) },
+    );
+    expect(detail.status).toBe(200);
+    const bodyDetail = (await detail.json()) as { items: unknown[] };
+    expect(bodyDetail.items).toEqual(
+      [
+        {
+          nama_saat_pesan: menuA.nama,
+          harga_saat_pesan: 12500,
+          jumlah: 1,
+        },
+        {
+          nama_saat_pesan: menuB.nama,
+          harga_saat_pesan: 8000,
+          jumlah: 2,
+        },
+      ].sort((a, b) =>
+        a.nama_saat_pesan.localeCompare(b.nama_saat_pesan, "id-ID"),
+      ),
+    );
   });
 });

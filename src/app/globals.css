@@ -10,6 +10,12 @@
   --teks-redup: color-mix(in srgb, var(--tinta) 72%, #ffffff);
   --garis: color-mix(in srgb, var(--tinta) 16%, #ffffff);
   --garis-kontrol: color-mix(in srgb, var(--tinta) 55%, #ffffff);
+  --meja-terisi: color-mix(in srgb, var(--tinta) 10%, var(--putih));
+  --ease-keluar: cubic-bezier(0.22, 1, 0.36, 1);
+  --durasi-halaman: 240ms;
+  --durasi-bagian: 520ms;
+  --geser-halaman: 8px;
+  --geser-bagian: 12px;
 }
 
 @theme inline {
@@ -22,6 +28,7 @@
   --color-teks-redup: var(--teks-redup);
   --color-garis: var(--garis);
   --color-garis-kontrol: var(--garis-kontrol);
+  --color-meja-terisi: var(--meja-terisi);
   --font-judul: var(--font-bitter), Georgia, serif;
   --font-isi: var(--font-karla), Arial, sans-serif;
   --text-mikro: 0.8rem;
@@ -43,8 +50,13 @@
 @layer base {
   html {
     color-scheme: light;
-    scroll-behavior: smooth;
     scroll-padding-top: 4rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   @media (min-width: 64rem) {
@@ -61,8 +73,7 @@
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
+      animation: none !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
@@ -111,7 +122,9 @@
   }
 
   button,
-  input {
+  input,
+  select,
+  textarea {
     font: inherit;
   }
 
@@ -132,4 +145,43 @@
 .scroll-rail {
   scrollbar-width: thin;
   scrollbar-color: var(--garis-kontrol) transparent;
+}
+
+@keyframes masuk-halaman {
+  from {
+    opacity: 0;
+    transform: translateY(var(--geser-halaman));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.masuk-halaman {
+  animation: masuk-halaman var(--durasi-halaman) var(--ease-keluar) backwards;
+}
+
+@keyframes muncul-bagian {
+  from {
+    opacity: 0;
+    transform: translateY(var(--geser-bagian));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .muncul-bagian {
+    animation-name: muncul-bagian;
+    animation-duration: var(--durasi-bagian);
+    animation-timing-function: var(--ease-keluar);
+    animation-fill-mode: backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
 }

@@ -28,6 +28,14 @@ export type PengaturanPublik = {
   jamBuka: string;
   jamTutup: string;
   waAdmin: string;
+  kebijakanDp: string;
+  qrisPath: string | null;
+  namaPenerima: string | null;
+  durasiMenit: number;
+  jedaMenit: number;
+  holdMenit: number;
+  minJamSebelum: number;
+  maksHari: number;
   igUrl: string | null;
   gofoodUrl: string | null;
   mapsUrl: string | null;
@@ -214,4 +222,16 @@ export function tautanWhatsApp(waAdmin: string, pesan?: string): string {
   const dasar = `https://wa.me/${nomor}`;
   if (!pesan) return dasar;
   return `${dasar}?text=${encodeURIComponent(pesan)}`;
+}
+
+export function urlPenyimpananPublik(
+  path: string | null | undefined,
+  supabaseUrl: string | undefined,
+): string | null {
+  const bersih = path?.trim();
+  if (!bersih) return null;
+  if (bersih.startsWith("/")) return bersih;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(bersih)) return urlAman(bersih);
+  if (!supabaseUrl) return null;
+  return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/gambar/${bersih.replace(/^\/+/, "")}`;
 }

@@ -12,6 +12,11 @@ if (supabaseUrl) {
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "3mb",
+    },
+  },
   images: {
     remotePatterns: supabaseHost
       ? [

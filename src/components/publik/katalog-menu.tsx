@@ -163,6 +163,7 @@ export function KatalogMenu({ katalog }: { katalog: KelompokMenu[] }) {
             {hasil.map((kelompok) => (
               <section
                 key={kelompok.kategori.id}
+                className="muncul-bagian"
                 aria-labelledby={`kategori-${kelompok.kategori.id}`}
               >
                 <div className="flex items-baseline justify-between gap-4">

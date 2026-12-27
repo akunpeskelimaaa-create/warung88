@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   buatWaktuJakarta,
+  daftarSlot,
   normalisasiNoWa,
+  nilaiAwalReservasi,
   rentangBentrok,
+  rentangTanggal,
   statusMeja,
   tanggalJakarta,
   validasiWaktu,
@@ -108,6 +111,42 @@ describe("validasiWaktu", () => {
       validasiWaktu({ tanggal: "2027-01-26", jam: "11:00" }, pengaturan, opsi)
         .ok,
     ).toBe(false);
+  });
+});
+
+describe("daftarSlot dan tanggal awal", () => {
+  it("membuat slot per 30 menit sampai durasi muat sebelum jam tutup", () => {
+    const slots = daftarSlot(pengaturan);
+    expect(slots).toHaveLength(19);
+    expect(slots[0]).toBe("11:00");
+    expect(slots.at(-1)).toBe("20:00");
+    expect(slots).not.toContain("20:30");
+    expect(daftarSlot({ ...pengaturan, durasiMenit: 0 })).toEqual([]);
+  });
+
+  it("membatasi tanggal dari hari ini sampai maksHari", () => {
+    expect(rentangTanggal({ maksHari: 30 }, sekarang)).toEqual({
+      min: "2026-12-26",
+      maks: "2027-01-25",
+    });
+  });
+
+  it("memilih slot valid paling awal pada hari ini atau hari berikutnya", () => {
+    expect(
+      nilaiAwalReservasi(pengaturan, new Date("2026-12-26T01:00:00Z")),
+    ).toEqual({ tanggal: "2026-12-26", jam: "11:00" });
+    expect(
+      nilaiAwalReservasi(pengaturan, new Date("2026-12-26T10:30:00Z")),
+    ).toEqual({ tanggal: "2026-12-26", jam: "18:30" });
+    expect(
+      nilaiAwalReservasi(pengaturan, new Date("2026-12-26T14:30:00Z")),
+    ).toEqual({ tanggal: "2026-12-27", jam: "11:00" });
+    expect(
+      nilaiAwalReservasi(
+        { ...pengaturan, maksHari: 0 },
+        new Date("2026-12-26T14:30:00Z"),
+      ),
+    ).toBeNull();
   });
 });
 

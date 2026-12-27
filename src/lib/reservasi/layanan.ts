@@ -1,6 +1,11 @@
 import { GalatApi } from "@/lib/http";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
+  petakanItemPreOrder,
+  type BarisItemPreOrder,
+  type ItemPreOrder,
+} from "./preorder";
+import {
   normalisasiNoWa,
   statusMeja,
   tanggalValid,
@@ -43,6 +48,7 @@ export type InputBuatReservasi = {
   jam: string;
   tamu: number;
   catatan?: string | null;
+  items?: ItemPreOrder[];
 };
 
 export type HasilBuatReservasi = {
@@ -69,6 +75,7 @@ type BarisReservasi = {
   dp_dikembalikan_pada: string | null;
   dibuat_pada: string;
   meja: { nomor: string; area: { nama: string } | null } | null;
+  reservasi_item: BarisItemPreOrder[] | null;
 };
 
 type GalatRpc = {
@@ -114,6 +121,13 @@ function petakanGalatRpc(galat: GalatRpc): Error {
       409,
       "STATUS_TIDAK_VALID",
       "Status reservasi tidak dapat diubah",
+    );
+  }
+  if (kode === "IDEMPOTENSI_KONFLIK") {
+    return new GalatApi(
+      422,
+      "IDEMPOTENSI_KONFLIK",
+      "Kunci idempotensi sudah dipakai untuk data reservasi berbeda",
     );
   }
   return new Error(`RPC gagal: ${kode || "tidak diketahui"}`);
@@ -221,6 +235,7 @@ export async function ambilKetersediaan(input: {
 export async function buatReservasi(
   input: InputBuatReservasi,
   ipHash: string | null,
+  kunciIdempotensi: string | null = null,
 ): Promise<HasilBuatReservasi> {
   const noWa = normalisasiNoWa(input.no_wa);
   if (!noWa) {
@@ -236,6 +251,8 @@ export async function buatReservasi(
     p_jam: input.jam,
     p_catatan: input.catatan ?? null,
     p_ip_hash: ipHash,
+    p_idempotency_key: kunciIdempotensi,
+    p_items: input.items ?? [],
   });
   if (error) throw petakanGalatRpc(error);
 
@@ -250,7 +267,7 @@ export async function ambilReservasi(token: string) {
   const { data, error } = await getSupabaseAdmin()
     .from("reservasi")
     .select(
-      "kode, nama, no_wa, jumlah_tamu, catatan, mulai, selesai, terkunci_sampai, nominal_dp, status, kedaluwarsa_pada, alasan, diverifikasi_pada, dp_dikembalikan_pada, dibuat_pada, meja:meja_id(nomor, area:area_id(nama))",
+      "kode, nama, no_wa, jumlah_tamu, catatan, mulai, selesai, terkunci_sampai, nominal_dp, status, kedaluwarsa_pada, alasan, diverifikasi_pada, dp_dikembalikan_pada, dibuat_pada, meja:meja_id(nomor, area:area_id(nama)), reservasi_item(nama_saat_pesan, harga_saat_pesan, jumlah)",
     )
     .eq("token", token)
     .maybeSingle();
@@ -287,6 +304,7 @@ export async function ambilReservasi(token: string) {
     dp_dikembalikan_pada: baris.dp_dikembalikan_pada,
     dibuat_pada: baris.dibuat_pada,
     meja: { nomor: baris.meja.nomor, area: baris.meja.area.nama },
+    items: petakanItemPreOrder(baris.reservasi_item),
   };
 }
 

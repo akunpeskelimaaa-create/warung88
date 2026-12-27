@@ -8,8 +8,12 @@ export function MenuPilihan({ menu }: { menu: MenuBeranda[] }) {
   const [utama, ...lainnya] = menu;
 
   return (
-    <section className="bg-kertas" aria-labelledby="judul-menu-pilihan">
-      <div className="mx-auto max-w-[75rem] px-4 py-12 sm:px-6 lg:px-10 lg:py-24">
+    <section
+      id="menu-pilihan"
+      className="bg-kertas"
+      aria-labelledby="judul-menu-pilihan"
+    >
+      <div className="muncul-bagian mx-auto max-w-[75rem] px-4 py-12 sm:px-6 lg:px-10 lg:py-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2

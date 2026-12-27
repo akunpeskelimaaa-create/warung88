@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="judul qris-contoh">
+  <title id="judul">Contoh QRIS untuk mode percobaan, bukan untuk pembayaran</title>
+  <rect width="512" height="512" fill="#FFFFFF"/>
+  <pattern id="modul" width="96" height="96" patternUnits="userSpaceOnUse">
+    <rect x="0" y="0" width="24" height="24"/>
+    <rect x="24" y="48" width="24" height="24"/>
+    <rect x="48" y="24" width="24" height="24"/>
+    <rect x="72" y="0" width="24" height="24"/>
+    <rect x="0" y="72" width="24" height="24"/>
+    <rect x="72" y="72" width="24" height="24"/>
+    <rect x="48" y="48" width="24" height="24"/>
+  </pattern>
+  <rect x="40" y="40" width="432" height="432" fill="url(#modul)" fill-opacity="0.92"/>
+  <g fill="#FFFFFF">
+    <rect x="28" y="28" width="168" height="168"/>
+    <rect x="316" y="28" width="168" height="168"/>
+    <rect x="28" y="316" width="168" height="168"/>
+  </g>
+  <g fill="#1E241C">
+    <path d="M40 40h144v144H40zM64 64v96h96V64zM88 88h48v48H88z"/>
+    <path d="M328 40h144v144H328zM352 64v96h96V64zM376 88h48v48h-48z"/>
+    <path d="M40 328h144v144H40zM64 352v96h96v-96zM88 376h48v48H88z"/>
+  </g>
+  <rect x="80" y="208" width="352" height="96" fill="#FFFFFF" stroke="#1E241C" stroke-width="6"/>
+  <text x="256" y="258" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="700" fill="#1E241C">CONTOH</text>
+  <text x="256" y="288" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#1E241C">Bukan untuk pembayaran</text>
+  <rect x="4" y="4" width="504" height="504" fill="none" stroke="#6B4226" stroke-width="8"/>
+</svg>

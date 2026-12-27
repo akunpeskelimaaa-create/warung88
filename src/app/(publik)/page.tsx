@@ -17,6 +17,7 @@ export default async function Home() {
     ambilKatalog(),
   ]);
   const hero = ambilHero(pengaturan);
+  const heroBawaan = hero === "/images/area-outdoor.jpeg";
   const menuPilihan = pilihMenuBeranda(katalog);
   const jam = formatRentangJam(pengaturan.jamBuka, pengaturan.jamTutup);
   const wa = tautanWhatsApp(pengaturan.waAdmin);
@@ -42,12 +43,12 @@ export default async function Home() {
               >
                 Reservasi meja
               </Link>
-              <Link
-                href="/menu"
+              <a
+                href={menuPilihan.length > 0 ? "#menu-pilihan" : "/menu"}
                 className="inline-flex min-h-11 items-center text-isi font-medium text-tinta underline decoration-garis-kontrol underline-offset-4 transition-colors hover:text-kayu hover:decoration-kayu focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kayu"
               >
                 Lihat menu
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -55,7 +56,11 @@ export default async function Home() {
             <div className="relative aspect-[4/5] w-full overflow-hidden bg-kertas">
               <Image
                 src={hero}
-                alt="Meja dan bangku kayu di area outdoor Warung 88 dengan rumput hijau dan papan nama warung"
+                alt={
+                  heroBawaan
+                    ? "Meja dan bangku kayu di area outdoor Warung 88 dengan rumput hijau dan papan nama warung"
+                    : `Suasana ${pengaturan.namaWarung}`
+                }
                 fill
                 preload
                 sizes="(min-width: 1024px) 42vw, 100vw"
@@ -63,7 +68,9 @@ export default async function Home() {
               />
             </div>
             <figcaption className="mt-2 text-mikro text-teks-redup">
-              Area outdoor Warung 88.
+              {heroBawaan
+                ? "Area outdoor Warung 88."
+                : `Suasana ${pengaturan.namaWarung}.`}
             </figcaption>
           </figure>
         </div>
@@ -71,8 +78,8 @@ export default async function Home() {
 
       <MenuPilihan menu={menuPilihan} />
 
-      <section className="bg-putih" aria-labelledby="judul-datang">
-        <div className="mx-auto max-w-[75rem] px-4 py-12 sm:px-6 lg:px-10 lg:py-24">
+      <section id="datang" className="bg-putih" aria-labelledby="judul-datang">
+        <div className="muncul-bagian mx-auto max-w-[75rem] px-4 py-12 sm:px-6 lg:px-10 lg:py-24">
           <div className="grid lg:grid-cols-2">
             <div className="relative aspect-[4/3] overflow-hidden bg-kertas lg:aspect-auto lg:h-full lg:min-h-[28rem]">
               <Image

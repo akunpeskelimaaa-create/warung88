@@ -11,6 +11,7 @@ import {
   saringKatalog,
   tautanWhatsApp,
   urlAman,
+  urlPenyimpananPublik,
   type KategoriMenu,
   type MenuPublik,
   type PengaturanPublik,
@@ -210,6 +211,15 @@ describe("pengaturan publik", () => {
     jamBuka: "11:00:00",
     jamTutup: "22:00:00",
     waAdmin: "62812-6390-9900",
+    kebijakanDp:
+      "DP memotong tagihan makan Anda. Jika Anda membatalkan atau tidak datang, DP tidak dikembalikan.",
+    qrisPath: null,
+    namaPenerima: null,
+    durasiMenit: 120,
+    jedaMenit: 15,
+    holdMenit: 30,
+    minJamSebelum: 60,
+    maksHari: 30,
     igUrl: "https://www.instagram.com/warung88_binjai/",
     gofoodUrl: null,
     mapsUrl: null,
@@ -238,5 +248,30 @@ describe("pengaturan publik", () => {
     expect(tautanWhatsApp(pengaturan.waAdmin, "Halo Warung 88")).toBe(
       "https://wa.me/6281263909900?text=Halo%20Warung%2088",
     );
+  });
+
+  it("membentuk URL QRIS dari path bucket, URL penuh, atau path lokal", () => {
+    expect(
+      urlPenyimpananPublik("qris/warung.png", "https://proyek.supabase.co/"),
+    ).toBe(
+      "https://proyek.supabase.co/storage/v1/object/public/gambar/qris/warung.png",
+    );
+    expect(
+      urlPenyimpananPublik(
+        "/images/qris-contoh.svg",
+        "https://proyek.supabase.co",
+      ),
+    ).toBe("/images/qris-contoh.svg");
+    expect(
+      urlPenyimpananPublik(
+        "https://cdn.contoh.id/qris.png",
+        "https://proyek.supabase.co",
+      ),
+    ).toBe("https://cdn.contoh.id/qris.png");
+    expect(
+      urlPenyimpananPublik("javascript:alert(1)", "https://proyek.supabase.co"),
+    ).toBeNull();
+    expect(urlPenyimpananPublik(null, "https://proyek.supabase.co")).toBeNull();
+    expect(urlPenyimpananPublik("qris/warung.png", undefined)).toBeNull();
   });
 });
