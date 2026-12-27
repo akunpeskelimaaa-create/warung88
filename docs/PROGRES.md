@@ -89,6 +89,12 @@ Diperbarui: 2026-12-27
   - `src/lib/rombongan/layanan.ts`: `kirimPermintaanRombongan` (cek `tanggal_tutup` + insert + log error generik) dan `ambilDaftarRombongan` (select staf, urut tanggal/jam/id). Halaman publik `/rombongan` + `FormRombongan` (controlled, `useActionState`, pesan sukses/gagal, 360px ramah) dengan tautan di footer; halaman admin read-only `/admin/rombongan` untuk pemilik & kasir dengan menu `Rombongan` di `NavAdmin`. Tanpa rate limit di fitur ini; risiko dicatat untuk Fase 8.
   - Test: `src/lib/rombongan/aturan.test.ts` (8 test unit) dan `layanan.integration.test.ts` (2 test: insert valid + tolak tanggal tutup/jam salah + tidak ada baris ganda, anon & user tanpa profil ditolak baca/tulis). Suite penuh 14 file / 106 test lulus; `lint`, `typecheck`, `format:check`, `build` lulus.
   - E2E CDP lokal 360px/1440px (akun kasir sementara + cleanup): submit permintaan valid tersimpan di DB dengan WA ternormalisasi, pesan sukses tampil, WA tidak valid ditolak tanpa baris baru, admin kasir melihat data lengkap dengan nav aktif, footer publik menautkan `/rombongan`, anon dialihkan ke login, tanpa overflow horizontal dan target sentuh minimal 44px. Cleanup: permintaan/auth uji dihapus; baseline dev tetap 4 reservasi, 0 auth, 0 log, 0 rombongan.
+- Fase 7 Fitur 3: laporan reservasi per periode + ekspor CSV (branch `feat/api-reservasi`)
+  - Tanpa migrasi baru. `src/lib/laporan/aturan.ts`: periode inklusif WIB berdasarkan tanggal/jam kedatangan `reservasi.mulai`, default bulan berjalan WIB; `ringkasLaporan` menghitung jumlah reservasi/tamu, jumlah 7 status (nol diisi), DP terkonfirmasi (`CONFIRMED`+`COMPLETED`), total pre-order (semua status), perkiraan sisa bayar (hanya baris confirmed/completed); `amanSelCsv` memberi prefix `'` pada sel berawalan `= + - @ tab CR`; `buatCsvLaporan` UTF-8 BOM + CRLF.
+  - `src/lib/laporan/layanan.ts`: `ambilLaporan` via sesi staf, query `reservasi` + item, urut `mulai,id`, batas 1.000 baris (shortcut: laporan di atas 1.000 reservasi terpotong tanpa indikasi; tambah paginasi/peringatan saat volume naik).
+  - `/admin/laporan` khusus pemilik: filter `mulai`/`sampai`, tombol Tampilkan/Bulan ini/Ekspor CSV, kartu ringkasan, jumlah per status, kartu reservasi + item/catatan; menu `Laporan` di `NavAdmin` hanya pemilik. `/admin/laporan/ekspor` mengembalikan 401 (anon) / 403 (bukan pemilik), CSV `laporan-reservasi-{mulai}_{sampai}.csv` dengan 12 kolom dan satu baris per reservasi.
+  - Test: `src/lib/laporan/aturan.test.ts` 7 test unit; suite penuh 15 file / 113 test lulus; `lint`, `typecheck`, `format:check`, `build` lulus.
+  - E2E CDP lokal 360px/1440px (akun pemilik & kasir sementara, 3 reservasi fixture pada tanggal kosong + cleanup): default bulan berjalan WIB, filter tanggal, ringkasan angka/status, kartu & rincian pre-order, CSV 200 dengan byte BOM + header + 3 baris + prefix injection + quote/comma ter-escape, kasir dialihkan ke `/admin` dan ekspor 403, anon dialihkan ke login dan ekspor 401, tanpa overflow horizontal dan target sentuh minimal 44px. Cleanup: reservasi/item/log/auth uji dihapus; baseline dev tetap reservasi `314,315,316,426`, 0 item, 0 auth, 0 log, 0 rombongan.
 
 ## Belum
 
@@ -97,11 +103,10 @@ Diperbarui: 2026-12-27
   - Matikan pendaftaran publik di Supabase Auth.
   - Buat satu akun admin dengan peran `pemilik` (merangkap kasir; Auto Confirm, password kuat dan baru, bukan password proyek lama), lalu jalankan `supabase/peran_admin.sql` dengan email akun tersebut.
   - Isi 5 environment variables Vercel (nilai sama dengan `.env.example`; `NEXT_PUBLIC_SITE_URL=https://warung88-rouge.vercel.app`), lalu redeploy.
-- Fase 7 Fitur 3–4 (laporan + CSV, log aktivitas) dan Fase 8 sesuai `PROMPT_OPENCODE.md`.
+- Fase 7 Fitur 4 (log aktivitas pemilik) dan Fase 8 sesuai `PROMPT_OPENCODE.md`.
 - Setup produksi: akun admin asli, QRIS/maps/nama penerima, `mode_demo=false`, env & deploy Vercel (lihat rencana yang disetujui 2026-12-27; proyek Supabase yang ada dipakai sebagai production).
-- Branch `feat/api-reservasi` berisi Fase 2 sampai 7 Fitur 1; Fase 2-3 sudah di-push ke `origin`, Fase 4, 5, 6, dan 7 Fitur 1 belum di-commit, belum di-merge ke branch produksi.
-- Proyek Supabase `prod` belum dibuat.
-- Akun admin (pemilik merangkap kasir) belum ada (cek 2026-12-26: signup publik aktif, 0 user); peran `pemilik` di tabel `profil` diisi setelah akun dibuat.
+- Branch `feat/api-reservasi` berisi Fase 2 sampai 7 Fitur 3; sudah di-push ke `origin`, belum di-merge ke branch produksi.
+- Akun admin (pemilik merangkap kasir) belum ada (0 user per 2026-12-27; signup publik sudah dimatikan); peran `pemilik` di tabel `profil` diisi setelah akun dibuat.
 - Branch `main` belum ada; Production Branch Vercel masih `feat/setup`.
 
 ## Keputusan
@@ -152,12 +157,13 @@ Diperbarui: 2026-12-27
 - Fase 6: keputusan server action pengaturan umum/WA/QRIS/pembayaran/hero memakai redirect `?pesan=` (flash), sedangkan toggle dan status inline memakai `useActionState`. Mode ganti/hapus QRIS dan hero disimpan di `modeRef` sinkron karena state `onClick` belum tentu terbaca di handler `onSubmit` pada klik yang sama; E2E menemukan dan memverifikasi perbaikan ini.
 - Fase 6: `fileParallelism: false` di Vitest dipilih agar integration test yang berbagi database dev dan mengubah `pengaturan` tidak berlomba dengan test reservasi; suite penuh menjadi sekitar 70 detik.
 - Fase 6: E2E memakai akun Auth sementara, fixture kategori/menu/area/meja/tanggal sementara, dan file PNG kecil; semua dihapus di `finally` termasuk objek Storage yang tidak ada di snapshot awal. E2E Fase 6 adalah skrip lokal sementara, belum ditambahkan ke repo.
+- Fase 7 Fitur 3: laporan memakai satu query agregat di aplikasi dengan batas 1.000 reservasi per periode; belum ada paginasi atau peringatan jika terpotong. Ekspor dan halaman hanya untuk pemilik; kasir tidak melihat menu Laporan. E2E memakai skrip sementara di folder temp.
 
 ## Masalah terbuka
 
 - Menunggu konfirmasi pemilik atas poin ambigu SPEK: batas hold per WA, limit IP, transisi status admin, status efektif EXPIRED, rumus slot, bentuk respons API, akses baca publik, seed area/meja, data asli (QRIS, WA, foto, DP, durasi/jeda).
 - Kebijakan DP hangus perlu ditinjau pemilik (risiko UU 8/1999) sebelum tayang publik; tetap `mode_demo`.
-- Secret key Supabase pernah ditempel ke chat; rotasi belum dilakukan.
+- Secret key Supabase pernah ditempel ke chat (termasuk pembaruan 2026-12-27); rotasi belum dilakukan.
 - Pemisahan akun kasir ditunda sampai ada karyawan; dengan satu akun, jejak audit hanya atas nama pemilik.
 - RLS untuk `authenticated` staf sudah diuji dengan akun sementara di dev lalu dihapus; belum diuji dengan akun admin asli karena akun tersebut belum dibuat.
 - Uji balapan dua reservasi serentak sudah lulus di dev (satu 201, satu 409); belum ada uji beban atau uji di deployment Vercel.
@@ -173,7 +179,7 @@ Diperbarui: 2026-12-27
 - Fase 4: denah skematis belum memakai posisi meja fisik warung; perlu konfirmasi pemilik bila ingin tata letak sesuai denah asli.
 - Fase 4: `Idempotency-Key` disimpan di memori komponen. Bila respons sukses hilang setelah commit lalu halaman direload sebelum redirect, permintaan ulang untuk meja sama dapat 409 `MEJA_TERISI` dan pemulihan penuh masih lewat WhatsApp admin.
 - Fase 4: verifikasi status admin kini tersedia di `/admin` (Fase 5); halaman status pelanggan tetap memakai polling untuk melihat perubahan.
-- Fase 5: pendaftaran publik Supabase Auth di proyek dev masih aktif (`disable_signup: false` saat dicek 2026-12-27). Belum ada tampilan/route signup di aplikasi dan user tanpa profil tidak bisa membaca reservasi atau memanggil RPC admin (sudah diuji), tetapi pemilik tetap wajib mematikan "Allow new users to sign up" di Supabase Dashboard atau Management API (`PATCH /v1/projects/{ref}/config/auth` dengan `disable_signup: true`).
+- Fase 5: pendaftaran publik Supabase Auth sudah dimatikan (`disable_signup: true` diverifikasi 2026-12-27). Belum ada tampilan/route signup di aplikasi dan user tanpa profil tidak bisa membaca reservasi atau memanggil RPC admin (sudah diuji).
 - Fase 5: belum ada akun admin asli; login dan peran di browser diuji dengan akun sementara yang sudah dihapus. Setelah akun asli dibuat, jalankan `supabase/peran_admin.sql` dan verifikasi ulang login pemilik/kasir.
 - Fase 5: belum diuji di deployment Vercel (environment variables Vercel belum diisi) dan integration test admin skip di CI karena butuh secret key; baru diuji di dev lokal.
 - Fase 5: akses kasir ke aksi pemilik dicegah di UI dan ditolak di service/RPC; belum ada uji memanggil endpoint Server Action secara langsung dengan payload yang dimodifikasi di browser.
@@ -183,3 +189,4 @@ Diperbarui: 2026-12-27
 - Fase 7 Fitur 1: pre-order baru diuji di dev lokal (unit, integration, CDP 360px/1440px); belum diuji di Vercel, CI dengan secret, atau browser selain Chrome. E2E memakai skrip sementara di folder temp, belum masuk repo.
 - Fase 7 Fitur 1: `form-reservasi.tsx` dan `pembayaran-reservasi.tsx` sudah >700 baris sejak sebelum fitur ini; perubahan dijaga minimal dan belum dipecah. `pemilih-preorder.tsx` 295 baris. Kandidat pemecahan komponen saat menyentuh file itu lagi.
 - Fase 7 Fitur 2: endpoint/insert permintaan rombongan belum punya rate limit atau CAPTCHA; risiko spam dicatat untuk ditinjau di Fase 8. E2E memakai skrip sementara di folder temp, belum masuk repo; belum diuji di Vercel.
+- Fase 7 Fitur 3: laporan dan ekspor CSV baru diuji di dev lokal (unit, CDP 360px/1440px); belum diuji di Vercel atau browser selain Chrome. Batas 1.000 baris dan belum ada indikasi terpotong; E2E memakai skrip sementara di folder temp, belum masuk repo.
