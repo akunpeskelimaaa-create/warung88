@@ -14,6 +14,7 @@ const MENU_PEMILIK = [
   { href: "/admin/menu", label: "Menu", cocok: "/admin/menu" },
   { href: "/admin/meja", label: "Meja", cocok: "/admin/meja" },
   { href: "/admin/laporan", label: "Laporan", cocok: "/admin/laporan" },
+  { href: "/admin/log", label: "Log aktivitas", cocok: "/admin/log" },
   {
     href: "/admin/pengaturan",
     label: "Pengaturan",

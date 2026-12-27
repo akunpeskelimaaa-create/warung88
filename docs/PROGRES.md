@@ -95,6 +95,12 @@ Diperbarui: 2026-12-27
   - `/admin/laporan` khusus pemilik: filter `mulai`/`sampai`, tombol Tampilkan/Bulan ini/Ekspor CSV, kartu ringkasan, jumlah per status, kartu reservasi + item/catatan; menu `Laporan` di `NavAdmin` hanya pemilik. `/admin/laporan/ekspor` mengembalikan 401 (anon) / 403 (bukan pemilik), CSV `laporan-reservasi-{mulai}_{sampai}.csv` dengan 12 kolom dan satu baris per reservasi.
   - Test: `src/lib/laporan/aturan.test.ts` 7 test unit; suite penuh 15 file / 113 test lulus; `lint`, `typecheck`, `format:check`, `build` lulus.
   - E2E CDP lokal 360px/1440px (akun pemilik & kasir sementara, 3 reservasi fixture pada tanggal kosong + cleanup): default bulan berjalan WIB, filter tanggal, ringkasan angka/status, kartu & rincian pre-order, CSV 200 dengan byte BOM + header + 3 baris + prefix injection + quote/comma ter-escape, kasir dialihkan ke `/admin` dan ekspor 403, anon dialihkan ke login dan ekspor 401, tanpa overflow horizontal dan target sentuh minimal 44px. Cleanup: reservasi/item/log/auth uji dihapus; baseline dev tetap reservasi `314,315,316,426`, 0 item, 0 auth, 0 log, 0 rombongan.
+- Fase 7 Fitur 4: log aktivitas pemilik (branch `feat/api-reservasi`)
+  - Tanpa migrasi baru; memakai tabel `log_aktivitas` dan RLS `log_aktivitas_baca_pemilik` yang sudah ada. `src/lib/log/aturan.ts`: daftar 7 entitas (`reservasi`, `kategori_menu`, `menu`, `area`, `meja`, `tanggal_tutup`, `pengaturan`), label aksi Bahasa Indonesia dengan fallback teks asli, filter `entitas`/`halaman` (invalid kembali ke `SEMUA`/1), 50 baris per halaman, rentang tampilan, tautan halaman yang mempertahankan filter, `formatJsonLog` (JSON pretty, null untuk kosong, fallback string untuk nilai non-JSON).
+  - `src/lib/log/layanan.ts`: `ambilLog` membaca `log_aktivitas` lewat sesi staf (RLS), urut `waktu desc, id desc`, `count: exact`, `range`, filter entitas; nama pelaku diambil dari `profil` lewat admin client berdasarkan `pelaku_id` (null -> "Sistem"; profil hilang -> "Tidak diketahui").
+  - `/admin/log` khusus pemilik: filter entitas, ringkasan total dan rentang, kartu per aktivitas (label aksi + kode aksi, entitas + id, pelaku, waktu WIB, blok `Sebelum`/`Sesudah` JSON dalam `<pre>` yang di-escape React tanpa `dangerouslySetInnerHTML`), navigasi Sebelumnya/Berikutnya, pesan kosong; menu `Log aktivitas` ditambahkan di `NavAdmin` hanya untuk pemilik.
+  - Test: `src/lib/log/aturan.test.ts` 7 test unit; suite penuh 16 file / 120 test lulus; `lint`, `typecheck`, `format:check`, `build` lulus.
+  - E2E CDP lokal 360px/1440px (akun pemilik & kasir sementara, 53 log fixture termasuk payload `<script>`/`<img onerror>` + cleanup): halaman 1 menampilkan 50 dari 53 aktivitas, label/aksi/entitas/id/pelaku/waktu WIB, JSON tampil tanpa eksekusi XSS, entri tanpa perubahan tidak menampilkan `<pre>`, halaman 2 lewat tombol Berikutnya, filter `menu` 51 baris 2 halaman dengan tautan mempertahankan `entitas=menu`, filter `area` menampilkan pesan kosong, filter/halaman invalid kembali ke bawaan, kasir tidak melihat menu dan dialihkan ke `/admin`, anon dialihkan ke login, tanpa overflow horizontal dan target sentuh minimal 44px. Cleanup: log/auth uji dihapus; baseline dev tetap 0 log, 0 auth, 4 reservasi.
 
 ## Belum
 
@@ -103,9 +109,9 @@ Diperbarui: 2026-12-27
   - Matikan pendaftaran publik di Supabase Auth.
   - Buat satu akun admin dengan peran `pemilik` (merangkap kasir; Auto Confirm, password kuat dan baru, bukan password proyek lama), lalu jalankan `supabase/peran_admin.sql` dengan email akun tersebut.
   - Isi 5 environment variables Vercel (nilai sama dengan `.env.example`; `NEXT_PUBLIC_SITE_URL=https://warung88-rouge.vercel.app`), lalu redeploy.
-- Fase 7 Fitur 4 (log aktivitas pemilik) dan Fase 8 sesuai `PROMPT_OPENCODE.md`.
+- Fase 8 sesuai `PROMPT_OPENCODE.md`.
 - Setup produksi: akun admin asli, QRIS/maps/nama penerima, `mode_demo=false`, env & deploy Vercel (lihat rencana yang disetujui 2026-12-27; proyek Supabase yang ada dipakai sebagai production).
-- Branch `feat/api-reservasi` berisi Fase 2 sampai 7 Fitur 3; sudah di-push ke `origin`, belum di-merge ke branch produksi.
+- Branch `feat/api-reservasi` berisi Fase 2 sampai 7 Fitur 4; sudah di-push ke `origin`, belum di-merge ke branch produksi.
 - Akun admin (pemilik merangkap kasir) belum ada (0 user per 2026-12-27; signup publik sudah dimatikan); peran `pemilik` di tabel `profil` diisi setelah akun dibuat.
 - Branch `main` belum ada; Production Branch Vercel masih `feat/setup`.
 
@@ -158,6 +164,7 @@ Diperbarui: 2026-12-27
 - Fase 6: `fileParallelism: false` di Vitest dipilih agar integration test yang berbagi database dev dan mengubah `pengaturan` tidak berlomba dengan test reservasi; suite penuh menjadi sekitar 70 detik.
 - Fase 6: E2E memakai akun Auth sementara, fixture kategori/menu/area/meja/tanggal sementara, dan file PNG kecil; semua dihapus di `finally` termasuk objek Storage yang tidak ada di snapshot awal. E2E Fase 6 adalah skrip lokal sementara, belum ditambahkan ke repo.
 - Fase 7 Fitur 3: laporan memakai satu query agregat di aplikasi dengan batas 1.000 reservasi per periode; belum ada paginasi atau peringatan jika terpotong. Ekspor dan halaman hanya untuk pemilik; kasir tidak melihat menu Laporan. E2E memakai skrip sementara di folder temp.
+- Fase 7 Fitur 4: log aktivitas hanya bisa difilter per entitas dan dipaginasi 50 baris (offset), belum ada pencarian atau filter pelaku/tanggal; nama pelaku mengikuti nama profil saat ini (bukan snapshot), dan belum ada kebijakan retensi log. E2E memakai skrip sementara di folder temp.
 
 ## Masalah terbuka
 
@@ -190,3 +197,4 @@ Diperbarui: 2026-12-27
 - Fase 7 Fitur 1: `form-reservasi.tsx` dan `pembayaran-reservasi.tsx` sudah >700 baris sejak sebelum fitur ini; perubahan dijaga minimal dan belum dipecah. `pemilih-preorder.tsx` 295 baris. Kandidat pemecahan komponen saat menyentuh file itu lagi.
 - Fase 7 Fitur 2: endpoint/insert permintaan rombongan belum punya rate limit atau CAPTCHA; risiko spam dicatat untuk ditinjau di Fase 8. E2E memakai skrip sementara di folder temp, belum masuk repo; belum diuji di Vercel.
 - Fase 7 Fitur 3: laporan dan ekspor CSV baru diuji di dev lokal (unit, CDP 360px/1440px); belum diuji di Vercel atau browser selain Chrome. Batas 1.000 baris dan belum ada indikasi terpotong; E2E memakai skrip sementara di folder temp, belum masuk repo.
+- Fase 7 Fitur 4: log aktivitas baru diuji di dev lokal (unit, CDP 360px/1440px) dengan fixture log langsung; belum diuji dengan data log sungguhan dari semua aksi admin di Vercel atau browser selain Chrome. E2E memakai skrip sementara di folder temp, belum masuk repo.
