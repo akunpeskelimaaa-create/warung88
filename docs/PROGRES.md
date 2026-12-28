@@ -1,6 +1,6 @@
 # Progres Warung 88
 
-Diperbarui: 2026-12-27
+Diperbarui: 2026-12-28
 
 ## Selesai
 
@@ -114,10 +114,16 @@ Diperbarui: 2026-12-27
   - Hardening: `next.config.ts` mematikan `X-Powered-By` dan mengirim `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, CSP minimal (`frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`), dan HSTS. `ambilIp` kini mengutamakan `x-vercel-forwarded-for`, lalu `x-real-ip`, lalu `x-forwarded-for`; test `ip.test.ts` diperbarui. Verifikasi lokal: header hadir, `/admin` tanpa sesi `307` ke login, POST nama 81/catatan 301 menjawab `422 VALIDASI`.
   - CAPTCHA rombongan belum diimplementasikan karena butuh akun/secret/site key Cloudflare Turnstile dan env baru yang belum tersedia; tidak menambah library baru. Rate limit DB sudah menutup spam utama.
   - Verifikasi: migrasi diterapkan lewat MCP Supabase; constraint, trigger, kolom, index, dan privilege RPC dicek ulang; baseline tetap reservasi 4, rombongan 0, log 3, auth 1, menu 136. `npm test` lulus 17 file / 124 test; `lint`, `typecheck`, `format:check`, `build` lulus. Halaman `/admin/rombongan` hasil paginasi/hapus belum diuji E2E browser (baru build, curl, dan integration test); uji manual ada di `docs/UJI_MANUAL.md`.
-  - `README.md` diperbarui (env, arsitektur, deploy, backup) dan `docs/UJI_MANUAL.md` ditambahkan. Commit/push dan deploy Vercel untuk perubahan Fase 8 belum dilakukan saat catatan ini ditulis.
+  - `README.md` diperbarui (env, arsitektur, deploy, backup) dan `docs/UJI_MANUAL.md` ditambahkan. Commit/push perubahan Fase 8 sudah dilakukan (`fc6bc49`); deploy Vercel belum.
+- Program kualitas kode (branch `refactor/form-reservasi` dan `refactor/pembayaran-reservasi`, 2026-12-28)
+  - Aturan ukuran ESLint (`max-lines` 300, `max-lines-per-function` 80, `complexity` 12, masih `warn`) dan cek format di CI ditambahkan di `ffaa972`; baseline 52 warning di 27 file.
+  - `form-reservasi.tsx` dipecah menjadi modul murni, hook, komponen UI, dan test di `dab8f92`; sudah di-merge fast-forward ke `feat/api-reservasi` dan di-push.
+  - `pembayaran-reservasi.tsx` dipecah menjadi `src/lib/reservasi/pembayaran.ts` + 3 hook + 5 komponen UI, dengan 18 unit test logika baru di `45eb82d`; perilaku, tampilan, export, dan kontrak API dipertahankan, termasuk quirk bantuan admin untuk `PENDING_PAYMENT`.
+  - Verifikasi refactor pembayaran: `npm run lint` (41 warning, 0 error), `npm run typecheck`, `npm test` (19 file / 161 test), `npm run format:check`, `npm run build` lulus. Checklist manual/E2E browser untuk hasil refactor form dan pembayaran belum dijalankan.
 
 ## Belum
 
+- Lanjutkan refactor file besar (`pengelolaan-actions`, form pengaturan/menu/meja, halaman admin, komponen publik, tiga file `lib`), lalu ubah aturan ukuran ESLint dari `warn` ke `error` di branch terpisah.
 - Rotasi secret key Supabase (pernah tertempel di chat, termasuk pembaruan 2026-12-27), lalu perbarui `SUPABASE_SECRET_KEY` di `.env.local` dan environment variables Vercel.
 - Isi 5 environment variables Vercel (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `IP_HASH_SALT`, `NEXT_PUBLIC_SITE_URL=https://warung88-rouge.vercel.app`), lalu deploy dan uji domain Vercel. Branch `feat/api-reservasi` belum di-merge ke branch produksi; Production Branch Vercel masih `feat/setup`; branch `main` belum ada.
 - CAPTCHA form rombongan (butuh akun Cloudflare Turnstile + site key/secret env + widget klien); rate limit 5 permintaan/jam/IP sudah aktif.
@@ -180,6 +186,7 @@ Diperbarui: 2026-12-27
 - Fase 8: rate limit rombongan disimpan di database (`ip_hash`, `dibuat_pada`, index parsial) dan memakai advisory lock per hash; batas 5 permintaan/jam/IP disamakan dengan reservasi. Tanpa header IP (mis. pemanggilan internal/test tanpa argumen hash), rate limit dilewati, sama seperti limit IP reservasi. Hash memakai `IP_HASH_SALT` yang sama.
 - Fase 8: daftar rombongan dipaginasi 50 baris (offset) dengan count exact; hapus hanya pemilik (dicek di server action) dan memakai konfirmasi `window.confirm` lewat prop opsional `TombolAksi`; kasir tetap bisa melihat daftar tanpa tombol hapus. CSP sengaja minimal agar tidak memblokir script Next/font tanpa nonce; tidak ada library baru.
 - Fase 8: CAPTCHA ditunda sampai akun/kunci Turnstile tersedia; rate limit DB menjadi kontrol utama. E2E browser untuk paginasi/hapus `/admin/rombongan` belum dijalankan; verifikasi baru berupa build, curl header/API, dan integration test.
+- Program kualitas kode: refactor dilakukan satu file target per branch `refactor/<nama>` dari `feat/api-reservasi` tanpa mengubah perilaku, tampilan, export, atau kontrak API; aturan ukuran ESLint tetap `warn` sampai semua warning refactor selesai, baru diubah menjadi `error` di branch terpisah.
 
 ## Masalah terbuka
 
@@ -195,5 +202,6 @@ Diperbarui: 2026-12-27
 - Integration test (termasuk Fase 8) butuh `.env.local`; CI hanya menjalankan unit test karena integration skip tanpa secret. Uji balapan dua reservasi serentak lulus di dev, tetapi belum ada uji beban atau uji di Vercel.
 - Advisor performance Supabase (dicek ulang 2026-12-27) masih menampilkan INFO 5 unused index (`reservasi_diverifikasi_oleh_idx`, `reservasi_meja_mulai_idx`, `reservasi_status_dibuat_idx`, `permintaan_rombongan_tanggal_idx`, `log_aktivitas_waktu_idx`); index dipertahankan. Index baru `permintaan_rombongan_ip_waktu_idx` tidak masuk daftar unused.
 - Denah meja masih skematis (belum posisi fisik); tampilan menu `Habis` hanya diuji lewat fixture; error boundary belum diuji dengan mematikan database/env; animasi scroll-driven baru diuji di Chrome (Safari/Firefox belum).
-- `Idempotency-Key` disimpan di memori komponen; bila respons sukses hilang setelah commit lalu halaman direload sebelum redirect, permintaan ulang dapat `409 MEJA_TERISI`. Laporan dibatasi 1.000 reservasi tanpa peringatan terpotong; log belum punya retensi/pencarian; `form-reservasi.tsx`/`pembayaran-reservasi.tsx` >700 baris dan belum dipecah.
+- `Idempotency-Key` disimpan di memori komponen; bila respons sukses hilang setelah commit lalu halaman direload sebelum redirect, permintaan ulang dapat `409 MEJA_TERISI`. Laporan dibatasi 1.000 reservasi tanpa peringatan terpotong; log belum punya retensi/pencarian; file besar lain (form pengaturan, form menu/meja, halaman admin, komponen publik, dan tiga file `lib`) masih menunggu refactor bertahap.
+- Refactor UI form dan pembayaran sudah lolos lint, typecheck, test, format, dan build, tetapi checklist manual/E2E browser untuk alur form dan halaman pembayaran (status, QRIS, timer, polling, aksi `Saya sudah bayar`) belum dijalankan.
 - Skrip E2E CDP fase sebelumnya masih di folder temp, belum masuk repo; fitur Fase 6–7 belum diuji di Vercel atau browser selain Chrome.
